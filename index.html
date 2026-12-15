@@ -3,22 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101311">
+  <meta name="theme-color" content="#0b0e13">
+  <meta name="description" content="Bean Tiers — the Minecraft PvP community leaderboard.">
   <title>Bean Tiers — Minecraft PvP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #101311;
-      --panel: #171b18;
-      --panel-raised: #1d221e;
-      --line: #2a312c;
-      --text: #f0f3ef;
-      --muted: #9aa49c;
-      --green: #b7f36b;
-      --green-dark: #202c17;
-      --orange: #f3ac6b;
-      --red: #f08080;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --page: #0b0e13;
+      --panel: #11161e;
+      --panel-raised: #171d27;
+      --panel-hover: #1d2531;
+      --line: #252e3a;
+      --text: #edf2f8;
+      --muted: #8995a5;
+      --soft: #bac4d1;
+      --mint: #a7f3d0;
+      --mint-deep: #2dd4a0;
+      --blue: #9dc8ff;
+      --gold: #f5d58b;
+      --red: #ff9a9a;
+      --radius: 17px;
+      font-family: "Manrope", "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; }
@@ -27,565 +36,1157 @@
       margin: 0;
       min-width: 320px;
       min-height: 100vh;
-      background:
-        radial-gradient(ellipse at 86% 0%, #25321c 0, transparent 33rem),
-        var(--bg);
       color: var(--text);
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(52, 112, 101, .12), transparent 36rem),
+        radial-gradient(ellipse at 91% 18%, rgba(60, 84, 125, .11), transparent 32rem),
+        var(--page);
     }
 
-    button, input, select { font: inherit; }
-    button { cursor: pointer; }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    [hidden] { display: none !important; }
 
-    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
-    .topbar { border-bottom: 1px solid var(--line); }
+    .topbar {
+      height: 72px;
+      border-bottom: 1px solid rgba(255,255,255,.065);
+      background: rgba(11,14,19,.82);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .topbar-inner, main, .footer-inner {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
     .topbar-inner {
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 76px;
+      gap: 20px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: -.03em; }
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: var(--green);
-      color: #17200f;
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      letter-spacing: -.045em;
       font-size: 19px;
     }
-    .brand-name { font-size: 17px; }
-    .brand-name span { color: var(--green); }
-    .site-label {
+
+    .brand-mark {
+      width: 35px;
+      height: 35px;
+      display: grid;
+      place-items: center;
+      color: #07140f;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #c8ffe8, #71dcb4);
+      box-shadow: 0 5px 22px rgba(45,212,160,.12);
+      font-size: 17px;
+    }
+
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand-subtitle {
+      color: #748092;
+      font: 500 10px "DM Mono", monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-left: 1px;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 14px; }
+    .live-label {
       display: flex;
       align-items: center;
       gap: 8px;
       color: var(--muted);
-      font-size: 12px;
-      font-weight: 650;
-      letter-spacing: .08em;
-      text-transform: uppercase;
+      font: 11px "DM Mono", monospace;
+      letter-spacing: .03em;
     }
-    .status-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--green); box-shadow: 0 0 12px #b7f36b88; }
 
-    main { padding: 46px 0 64px; }
-    .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
-    .eyebrow { margin: 0 0 9px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
-    h1 { margin: 0; font-size: clamp(30px, 5vw, 43px); letter-spacing: -.055em; line-height: 1.08; }
-    .subtitle { margin: 12px 0 0; max-width: 580px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-    .add-button, .primary-button {
-      border: 0;
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint-deep);
+      box-shadow: 0 0 12px rgba(45,212,160,.45);
+    }
+
+    .button {
+      border: 1px solid var(--line);
       border-radius: 10px;
-      background: var(--green);
-      color: #17200f;
-      font-weight: 750;
-      transition: transform .15s, background .15s;
-    }
-    .add-button { padding: 12px 17px; white-space: nowrap; }
-    .add-button:hover, .primary-button:hover { background: #c9ff87; transform: translateY(-1px); }
-    .intro-actions { display: flex; align-items: center; gap: 9px; }
-    .manage-button { min-height: 43px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #171b18; color: var(--text); font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .manage-button:hover { border-color: #53614f; background: var(--panel-raised); }
-
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
-    .stat {
-      min-height: 104px;
-      padding: 18px 20px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: linear-gradient(140deg, #1a1f1b, #151916);
-    }
-    .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; }
-    .stat-value { display: block; margin-top: 9px; font-size: 27px; font-weight: 750; letter-spacing: -.04em; }
-    .stat-value small { margin-left: 5px; color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
-
-    .roster { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
-    .roster-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px; border-bottom: 1px solid var(--line); }
-    .roster-title { margin: 0; font-size: 16px; letter-spacing: -.02em; }
-    .roster-count { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 550; }
-    .filters { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
-    .control {
-      min-height: 37px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      outline: none;
-      background: #111512;
-      color: var(--text);
+      background: var(--panel-raised);
+      color: var(--soft);
+      padding: 9px 13px;
       font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
     }
-    .control:focus, .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b18; }
-    .search { width: 185px; padding: 0 11px; }
-    .filters select { padding: 0 28px 0 10px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th { padding: 12px 20px; background: #141815; color: #849087; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-    td { padding: 15px 20px; border-top: 1px solid #252b27; font-size: 13px; }
-    tbody tr:hover { background: #1b201c; }
-    .player-name { font-weight: 700; }
-    .player-sub { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .server-tag, .mode-tag, .tier-badge {
+
+    .button:hover { background: var(--panel-hover); border-color: #3a4858; color: var(--text); }
+    .button:active { transform: translateY(1px); }
+    .button-primary {
+      border-color: #87e2bc;
+      color: #08150f;
+      background: var(--mint);
+    }
+    .button-primary:hover { background: #c1ffe4; border-color: #c1ffe4; color: #08150f; }
+    .button-quiet { background: transparent; }
+    .button-danger { color: #ffb0b0; }
+    .button-small { padding: 7px 10px; font-size: 11px; }
+
+    main { padding: 54px 0 72px; }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 35px;
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
       display: inline-flex;
       align-items: center;
-      border-radius: 6px;
+      gap: 8px;
+      color: var(--mint);
+      font: 500 10px "DM Mono", monospace;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .eyebrow::before { content: ""; width: 20px; height: 1px; background: var(--mint-deep); }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 6vw, 58px);
+      letter-spacing: -.07em;
+      line-height: 1.02;
+    }
+    h1 span { color: var(--mint); }
+    .hero-copy {
+      max-width: 510px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+      margin: 16px 0 0;
+    }
+
+    .hero-side {
+      min-width: 190px;
+      padding: 17px 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(150deg, rgba(23,29,39,.9), rgba(17,22,30,.6));
+    }
+    .hero-side-label {
+      color: var(--muted);
+      font: 10px "DM Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: .11em;
+    }
+    .hero-side-value { margin-top: 6px; font-size: 15px; font-weight: 800; }
+    .hero-side-value span { color: var(--mint); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(17,22,30,.72);
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .stat {
+      min-height: 82px;
+      padding: 17px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat-label { color: var(--muted); font: 10px "DM Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
+    .stat-value { font-size: 20px; font-weight: 800; letter-spacing: -.04em; }
+
+    .board {
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      overflow: hidden;
+      background: rgba(17,22,30,.84);
+      box-shadow: 0 25px 90px rgba(0,0,0,.13);
+    }
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 22px 24px 18px;
+    }
+    .board-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .board-icon {
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      color: var(--mint);
+      border: 1px solid rgba(167,243,208,.16);
+      background: rgba(45,212,160,.07);
+      border-radius: 12px;
+      font-size: 17px;
+    }
+    .board-title { margin: 0; font-size: 16px; letter-spacing: -.03em; }
+    .board-subtitle { color: var(--muted); margin-top: 3px; font-size: 11px; }
+    .board-actions { display: flex; gap: 8px; align-items: center; }
+
+    .mode-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 24px 16px;
+      border-bottom: 1px solid var(--line);
+      scrollbar-width: thin;
+    }
+    .mode-tab {
+      white-space: nowrap;
+      padding: 8px 12px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: var(--muted);
+      background: transparent;
       font-size: 11px;
-      font-weight: 650;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    .mode-tab:hover { color: var(--text); background: rgba(255,255,255,.035); }
+    .mode-tab.active {
+      color: var(--mint);
+      border-color: rgba(167,243,208,.19);
+      background: rgba(45,212,160,.08);
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 150px; }
+    .search-icon {
+      position: absolute;
+      top: 50%; left: 12px;
+      transform: translateY(-50%);
+      color: #748092;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .control {
+      height: 38px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 0 12px;
+      outline: none;
+      color: var(--text);
+      background: #0e1219;
+      font-size: 12px;
+    }
+    .control:focus { border-color: rgba(167,243,208,.5); box-shadow: 0 0 0 3px rgba(45,212,160,.07); }
+    .search-input { padding-left: 35px; }
+    select.control { width: auto; min-width: 140px; cursor: pointer; }
+
+    .list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      color: var(--muted);
+      font: 10px "DM Mono", monospace;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .table-head, .player-row {
+      display: grid;
+      grid-template-columns: 58px minmax(170px, 1.5fr) minmax(115px, .8fr) minmax(130px, .8fr) 92px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 24px;
+    }
+    .table-head {
+      min-height: 38px;
+      color: #778393;
+      background: rgba(255,255,255,.018);
+      border-top: 1px solid rgba(255,255,255,.035);
+      border-bottom: 1px solid rgba(255,255,255,.055);
+      font: 9px "DM Mono", monospace;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    .table-head span:last-child { text-align: right; }
+    .player-row {
+      min-height: 68px;
+      border-bottom: 1px solid rgba(255,255,255,.055);
+      transition: background .15s ease;
+    }
+    .player-row:hover { background: rgba(255,255,255,.025); }
+    .player-row:last-child { border-bottom: 0; }
+    .rank-cell { display: flex; align-items: center; }
+    .rank-number {
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: #8c98a8;
+      background: rgba(255,255,255,.02);
+      font: 11px "DM Mono", monospace;
+    }
+    .rank-1 { color: #11130d; border-color: #f0d183; background: linear-gradient(145deg,#ffe9a8,#d4ac56); }
+    .rank-2 { color: #15181b; border-color: #ccd5dc; background: linear-gradient(145deg,#edf2f6,#9daab6); }
+    .rank-3 { color: #1b120d; border-color: #d6a17d; background: linear-gradient(145deg,#f3c39c,#b9754b); }
+    .player-cell { min-width: 0; }
+    .player-name {
+      overflow: hidden;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 13px;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .server-tag { padding: 5px 8px; background: #222925; color: #c3cdc5; }
-    .mode-tag { color: #c3cdc5; }
-    .tier-badge { min-width: 45px; justify-content: center; padding: 5px 8px; background: var(--green-dark); color: var(--green); }
-    .tier-badge.tier-1 { background: #32271d; color: #f3ac6b; }
-    .tier-badge.tier-2 { background: #252a32; color: #a9c5ff; }
-    .tier-badge.unranked { background: #252a27; color: #a2aaa4; }
-    .actions { display: flex; justify-content: end; gap: 6px; }
-    .icon-button {
-      width: 31px;
-      height: 31px;
-      border: 1px solid transparent;
+    .player-mode { color: #718094; margin-top: 4px; font: 9px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .server-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #aeb8c6;
+      font-size: 11px;
+    }
+    .server-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7d8ba0; }
+    .server-tag[data-server="Minemen Club"]::before { background: #f5a66b; }
+    .server-tag[data-server="MCPvP"]::before { background: #83b4ff; }
+    .server-tag[data-server="FlowPvP"]::before { background: #b7a0ff; }
+    .tier-badge {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      min-height: 25px;
+      padding: 4px 9px;
+      border: 1px solid rgba(157,200,255,.17);
       border-radius: 7px;
-      background: transparent;
-      color: var(--muted);
+      color: var(--blue);
+      background: rgba(87,143,211,.08);
+      font: 10px "DM Mono", monospace;
+      letter-spacing: .03em;
     }
-    .icon-button:hover { border-color: var(--line); background: #232924; color: var(--text); }
-    .icon-button.delete:hover { color: var(--red); }
-    .empty { padding: 50px 20px; text-align: center; }
-    .empty-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 13px; border: 1px solid var(--line); border-radius: 13px; color: var(--green); font-size: 19px; }
-    .empty h3 { margin: 0 0 7px; font-size: 14px; }
-    .empty p { margin: 0; color: var(--muted); font-size: 12px; }
-    .notice { min-height: 20px; margin: 12px 2px 0; color: var(--muted); font-size: 11px; }
-    .notice.error { color: var(--red); }
-
-    dialog {
-      width: min(440px, calc(100% - 30px));
+    .tier-1 { color: #ffe2a1; border-color: rgba(245,213,139,.25); background: rgba(245,213,139,.09); }
+    .tier-2 { color: #d8e1e9; border-color: rgba(204,213,220,.2); background: rgba(204,213,220,.07); }
+    .tier-3 { color: #f1bd9a; border-color: rgba(214,161,125,.22); background: rgba(214,161,125,.08); }
+    .tier-4 { color: #d2b5ff; border-color: rgba(178,140,237,.2); background: rgba(178,140,237,.07); }
+    .tier-5 { color: #9dc8ff; }
+    .tier-unranked { color: #a0a9b5; border-color: rgba(160,169,181,.18); background: rgba(160,169,181,.055); }
+    .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .icon-button {
+      width: 29px; height: 29px;
+      display: grid; place-items: center;
       padding: 0;
-      border: 1px solid #39423b;
-      border-radius: 16px;
-      background: #171b18;
-      color: var(--text);
-      box-shadow: 0 25px 80px #000b;
-    }
-    dialog::backdrop { background: #070907c9; backdrop-filter: blur(3px); }
-    .dialog-head { display: flex; justify-content: space-between; align-items: start; padding: 20px 21px 16px; border-bottom: 1px solid var(--line); }
-    .dialog-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
-    .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-    .close-button { border: 0; background: none; color: var(--muted); font-size: 21px; line-height: 1; }
-    form { padding: 18px 21px 21px; }
-    .field { margin-bottom: 15px; }
-    .field label { display: block; margin-bottom: 7px; color: #c9d0ca; font-size: 12px; font-weight: 650; }
-    .field input, .field select {
-      width: 100%;
-      height: 40px;
-      padding: 0 11px;
-      border: 1px solid var(--line);
+      border: 1px solid transparent;
       border-radius: 8px;
-      outline: none;
-      background: #111512;
-      color: var(--text);
+      color: #8290a1;
+      background: transparent;
+      cursor: pointer;
       font-size: 13px;
     }
-    .field textarea {
-      width: 100%;
-      min-height: 176px;
-      padding: 10px 11px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      outline: none;
-      resize: vertical;
-      background: #111512;
-      color: var(--text);
-      font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
-    .field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b18; }
-    .field-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-    .field-error { margin: 0; color: var(--red); font-size: 12px; line-height: 1.5; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .form-actions { display: flex; justify-content: end; gap: 9px; margin-top: 20px; }
-    .secondary-button, .primary-button { min-height: 38px; padding: 0 14px; border-radius: 8px; font-size: 12px; font-weight: 700; }
-    .secondary-button { border: 1px solid var(--line); background: transparent; color: var(--text); }
-    .secondary-button:hover { background: var(--panel-raised); }
-    .primary-button { border: 0; }
-    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 3; padding: 11px 15px; border: 1px solid #42533b; border-radius: 9px; background: #20291d; color: #d7f6bf; font-size: 12px; box-shadow: 0 8px 30px #0006; }
-    .toast[hidden] { display: none; }
-    footer { padding: 20px 0 0; color: #748078; font-size: 11px; text-align: center; }
+    .icon-button:hover { border-color: var(--line); color: var(--text); background: var(--panel-raised); }
+    .icon-button.delete:hover { color: var(--red); }
 
-    @media (max-width: 700px) {
-      .shell { width: min(100% - 28px, 1120px); }
-      main { padding-top: 32px; }
-      .intro { align-items: start; flex-direction: column; }
-      .intro-actions { width: 100%; }
-      .add-button { flex: 1; }
-      .stats { gap: 8px; }
-      .stat { min-height: 88px; padding: 14px 12px; }
-      .stat-label { font-size: 10px; }
-      .stat-value { font-size: 23px; }
-      .roster-head { align-items: start; flex-direction: column; padding: 16px; }
-      .filters { width: 100%; justify-content: start; }
-      .search { flex: 1; min-width: 130px; }
-      .filters select { flex: 1; min-width: 100px; }
-      table { min-width: 680px; }
-      th, td { padding-left: 14px; padding-right: 14px; }
+    .empty-state {
+      display: grid;
+      min-height: 220px;
+      place-items: center;
+      padding: 35px 20px;
+      text-align: center;
+    }
+    .empty-mark {
+      width: 48px; height: 48px;
+      display: grid; place-items: center;
+      margin: 0 auto 13px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      color: #9aabba;
+      background: rgba(255,255,255,.025);
+      font-size: 19px;
+    }
+    .empty-title { font-size: 13px; font-weight: 800; }
+    .empty-copy { max-width: 320px; margin: 6px auto 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+
+    .notice {
+      display: none;
+      margin: 0 24px 18px;
+      padding: 11px 13px;
+      border: 1px solid rgba(167,243,208,.2);
+      border-radius: 10px;
+      color: #b9f4d9;
+      background: rgba(45,212,160,.06);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .notice.show { display: block; }
+    .notice.error { color: #ffc0c0; border-color: rgba(255,154,154,.25); background: rgba(255,90,90,.06); }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px 0 30px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      color: #707d8d;
+      font-size: 10px;
+    }
+    .footer-inner strong { color: #a3afbd; font-weight: 700; }
+
+    dialog {
+      width: min(440px, calc(100% - 28px));
+      max-height: min(88vh, 760px);
+      padding: 0;
+      border: 1px solid #303a47;
+      border-radius: 17px;
+      color: var(--text);
+      background: #11161e;
+      box-shadow: 0 28px 100px rgba(0,0,0,.55);
+    }
+    dialog::backdrop { background: rgba(2,5,9,.76); backdrop-filter: blur(5px); }
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .dialog-body { padding: 20px; }
+    .dialog-close {
+      width: 30px; height: 30px;
+      display: grid; place-items: center;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: 17px;
+    }
+    .dialog-close:hover { color: var(--text); border-color: var(--line); }
+    .form-grid { display: grid; gap: 14px; }
+    .field { display: grid; gap: 7px; }
+    .field label { color: #aeb8c6; font-size: 11px; font-weight: 700; }
+    .field-hint { color: #778394; font-size: 10px; line-height: 1.5; }
+    textarea.control { height: 180px; padding: 11px 12px; resize: vertical; font: 12px/1.8 "DM Mono", monospace; }
+    .form-error { display: none; color: var(--red); font-size: 11px; line-height: 1.5; }
+    .form-error.show { display: block; }
+    .form-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .auth-switch {
+      padding: 0;
+      border: 0;
+      color: var(--mint);
+      background: transparent;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-switch:hover { text-decoration: underline; }
+    .auth-help { color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .activation-box {
+      margin-top: 13px;
+      padding: 11px;
+      border: 1px solid rgba(245,213,139,.18);
+      border-radius: 10px;
+      color: #c9c1ad;
+      background: rgba(245,213,139,.045);
+      font-size: 10px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+    .activation-box code { display: block; margin-top: 5px; color: #f5d58b; font: 10px "DM Mono", monospace; }
+    .toast {
+      position: fixed;
+      z-index: 12;
+      right: 20px;
+      bottom: 20px;
+      max-width: min(390px, calc(100% - 40px));
+      padding: 12px 15px;
+      border: 1px solid rgba(167,243,208,.23);
+      border-radius: 11px;
+      color: #c3f5dc;
+      background: #151f1d;
+      box-shadow: 0 15px 50px rgba(0,0,0,.4);
+      font-size: 11px;
+      line-height: 1.5;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { color: #ffd0d0; border-color: rgba(255,154,154,.25); background: #241719; }
+
+    @media (max-width: 760px) {
+      .hero { align-items: flex-start; flex-direction: column; }
+      .hero-side { min-width: unset; }
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stat { padding: 14px; min-height: 72px; }
+      .filters { flex-wrap: wrap; }
+      .search-wrap { flex-basis: 100%; }
+      select.control { flex: 1; min-width: 0; }
+      .table-head, .player-row { grid-template-columns: 39px minmax(115px, 1.3fr) minmax(88px, .9fr) minmax(76px, .7fr) 54px; gap: 7px; padding-left: 14px; padding-right: 14px; }
+      .board-head { padding-left: 16px; padding-right: 16px; }
+      .mode-strip, .filters, .list-meta { padding-left: 16px; padding-right: 16px; }
+      .notice { margin-left: 16px; margin-right: 16px; }
+      .server-tag { font-size: 10px; }
+      .player-name { font-size: 12px; }
+      .row-actions { gap: 0; }
+    }
+    @media (max-width: 480px) {
+      .topbar-inner, main, .footer-inner { width: min(100% - 24px, 1120px); }
+      .topbar { height: 62px; }
+      .brand-subtitle, .live-label { display: none; }
+      main { padding-top: 37px; }
+      .stats { margin-bottom: 18px; }
+      .stat { padding: 11px 9px; }
+      .stat-value { font-size: 17px; }
+      .stat-label { font-size: 8px; }
+      .board-head { align-items: flex-start; }
+      .board-actions { flex-direction: column; align-items: flex-end; }
+      .board-title { font-size: 14px; }
+      .table-head, .player-row { grid-template-columns: 32px minmax(100px, 1.2fr) minmax(70px, .8fr) 65px 34px; gap: 5px; padding-left: 10px; padding-right: 10px; }
+      .table-head { font-size: 8px; letter-spacing: .06em; }
+      .server-tag { font-size: 9px; }
+      .server-tag::before { width: 5px; height: 5px; }
+      .tier-badge { font-size: 9px; padding: 4px 6px; }
+      .player-mode { font-size: 8px; }
+      .footer-inner { flex-direction: column; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="shell topbar-inner">
-      <div class="brand" aria-label="Bean Tiers home">
-        <div class="brand-mark" aria-hidden="true">✦</div>
-        <div class="brand-name">Bean <span>Tiers</span></div>
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="Bean Tiers home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.2 4.5c-1.6.1-2.7 1.3-2.7 3.2v8.7c0 1.7 1 2.8 2.7 2.8h9.6c1.7 0 2.7-1.1 2.7-2.8V7.7c0-1.9-1.1-3.1-2.7-3.2H7.2Z" fill="currentColor" opacity=".92"/>
+            <path d="M8 8h8M8 12h5M8 16h3" stroke="#103b2e" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>bean tiers <span class="brand-subtitle">pvp rankings</span></span>
+      </a>
+      <div class="top-actions">
+        <span class="live-label"><span class="live-dot"></span><span id="live-status">Connecting</span></span>
+        <button class="button button-quiet" id="auth-button" type="button">Owner sign in</button>
+        <button class="button button-quiet" id="signout-button" type="button" hidden>Sign out</button>
       </div>
-      <div class="site-label"><span class="status-dot" aria-hidden="true"></span> Minecraft PvP</div>
     </div>
   </header>
 
-  <main class="shell">
-    <section class="intro">
+  <main>
+    <section class="hero">
       <div>
-        <p class="eyebrow">Community rankings</p>
-        <h1>Your PvP tier roster.</h1>
-        <p class="subtitle">Keep track of players across your favorite servers and gamemodes. Set up your own tier names and ranking order.</p>
+        <div class="eyebrow">Minecraft PvP · Community rankings</div>
+        <h1>Bean <span>Tiers</span></h1>
+        <p class="hero-copy">The player leaderboard for the modes we play. Browse the latest rankings across Minemen Club, MCPvP and FlowPvP.</p>
       </div>
-        <div class="intro-actions">
-          <button class="manage-button" id="manage-tiers" type="button">Manage tiers</button>
-          <button class="add-button" id="add-player" type="button">＋ Add a player</button>
-        </div>
+      <div class="hero-side">
+        <div class="hero-side-label">The ranking desk</div>
+        <div class="hero-side-value">One list. <span>Every mode.</span></div>
+      </div>
     </section>
 
-    <section class="stats" aria-label="Roster summary">
-      <div class="stat"><span class="stat-label">Players tracked</span><strong class="stat-value" id="total-count">0</strong></div>
-      <div class="stat"><span class="stat-label">Ranked players</span><strong class="stat-value" id="ranked-count">0</strong></div>
-      <div class="stat"><span class="stat-label">Gamemodes covered</span><strong class="stat-value" id="mode-count">0<small>of 6</small></strong></div>
+    <section class="stats" aria-label="Leaderboard statistics">
+      <div class="stat"><span class="stat-label">Player entries</span><span class="stat-value" id="stat-entries">—</span></div>
+      <div class="stat"><span class="stat-label">Game modes</span><span class="stat-value">06</span></div>
+      <div class="stat"><span class="stat-label">Servers</span><span class="stat-value">03</span></div>
     </section>
 
-    <section class="roster" aria-labelledby="roster-heading">
-      <div class="roster-head">
-        <h2 class="roster-title" id="roster-heading">Player roster <span class="roster-count" id="visible-count">0 players</span></h2>
-        <div class="filters" aria-label="Filter roster">
-          <input class="control search" id="search" type="search" placeholder="Search username..." aria-label="Search username">
-          <select class="control" id="server-filter" aria-label="Filter by server"><option value="">All servers</option></select>
-          <select class="control" id="mode-filter" aria-label="Filter by gamemode"><option value="">All modes</option></select>
-          <select class="control" id="tier-filter" aria-label="Filter by tier"><option value="">All tiers</option></select>
+    <section class="board" aria-label="Player leaderboard">
+      <div class="board-head">
+        <div class="board-title-wrap">
+          <span class="board-icon" aria-hidden="true">▤</span>
+          <div>
+            <h2 class="board-title">Player rankings</h2>
+            <div class="board-subtitle">Browse the roster by mode, server or tier</div>
+          </div>
+        </div>
+        <div class="board-actions" id="owner-controls" hidden>
+          <button class="button button-small" id="manage-tiers-button" type="button">Manage tiers</button>
+          <button class="button button-primary button-small" id="add-player-button" type="button">＋ Add player</button>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Player</th><th>Server</th><th>Gamemode</th><th>Tier</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody id="player-list"></tbody>
-        </table>
+      <nav class="mode-strip" id="mode-tabs" aria-label="Game modes"></nav>
+      <div class="filters">
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input class="control search-input" id="search-input" type="search" placeholder="Search a player..." autocomplete="off" aria-label="Search a player">
+        </label>
+        <select class="control" id="server-filter" aria-label="Filter by server"></select>
+        <select class="control" id="tier-filter" aria-label="Filter by tier"></select>
       </div>
-      <div class="empty" id="empty-state">
-        <div class="empty-icon" aria-hidden="true">✦</div>
-        <h3 id="empty-title">No players yet</h3>
-        <p id="empty-message">Add your first player to start building the roster.</p>
+      <div class="list-meta">
+        <span>Tier list</span>
+        <span id="result-count">0 players</span>
       </div>
+      <div class="table-head" aria-hidden="true">
+        <span>Rank</span><span>Player</span><span>Server</span><span>Tier</span><span id="action-heading"></span>
+      </div>
+      <div id="player-list"></div>
+      <div class="empty-state" id="empty-state">
+        <div>
+          <div class="empty-mark" aria-hidden="true">◇</div>
+          <div class="empty-title" id="empty-title">No players yet</div>
+          <p class="empty-copy" id="empty-copy">The Bean Tiers owner can add the first player after signing in.</p>
+        </div>
+      </div>
+      <div class="notice" id="notice" role="status"></div>
     </section>
-    <p class="notice" id="notice" role="status">Saved only on this device. No connection to Minecraft servers is required.</p>
-    <footer>Community-maintained rankings · Not affiliated with the listed servers</footer>
   </main>
 
-  <dialog id="player-dialog" aria-labelledby="dialog-title">
-    <div class="dialog-head">
-      <div><h2 id="dialog-title">Add a player</h2><p>Enter the player's tier for one gamemode.</p></div>
-      <button class="close-button" id="close-dialog" type="button" aria-label="Close">×</button>
+  <footer>
+    <div class="footer-inner">
+      <span><strong>Bean Tiers</strong> · Independent Minecraft PvP rankings</span>
+      <span>Public leaderboard · Owner-managed tiers</span>
     </div>
-    <form id="player-form">
-      <input id="player-id" type="hidden">
-      <div class="field">
-        <label for="username">Minecraft username</label>
-        <input id="username" name="username" maxlength="16" autocomplete="off" placeholder="e.g. Steve" required>
-      </div>
-      <div class="form-row">
-        <div class="field">
-          <label for="server">Server</label>
-          <select id="server" name="server" required></select>
-        </div>
-        <div class="field">
-          <label for="mode">Gamemode</label>
-          <select id="mode" name="mode" required></select>
-        </div>
-      </div>
-      <div class="field">
-        <label for="tier">Tier</label>
-        <select id="tier" name="tier" required></select>
-      </div>
-      <div class="form-actions">
-        <button class="secondary-button" id="cancel-dialog" type="button">Cancel</button>
-        <button class="primary-button" type="submit">Save player</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="tiers-dialog" aria-labelledby="tiers-title">
+  </footer>
+
+  <dialog id="player-dialog">
     <div class="dialog-head">
-      <div><h2 id="tiers-title">Your tier system</h2><p>These tiers are shared across every gamemode.</p></div>
-      <button class="close-button" id="close-tiers" type="button" aria-label="Close">×</button>
+      <h2 class="dialog-title" id="player-dialog-title">Add player</h2>
+      <button class="dialog-close" type="button" data-close="player-dialog" aria-label="Close">×</button>
     </div>
-    <form id="tiers-form">
-      <div class="field">
-        <label for="tier-names">Tier names</label>
-        <textarea id="tier-names" name="tierNames" maxlength="800" spellcheck="false" required></textarea>
-        <p class="field-hint">One tier per line, ordered from highest to lowest. You can rename these however you like.</p>
-      </div>
-      <p class="field-error" id="tiers-error" role="alert" hidden></p>
-      <div class="form-actions">
-        <button class="secondary-button" id="cancel-tiers" type="button">Cancel</button>
-        <button class="primary-button" type="submit">Save tiers</button>
-      </div>
-    </form>
+    <div class="dialog-body">
+      <form id="player-form">
+        <input id="player-id" type="hidden">
+        <div class="form-grid">
+          <div class="field">
+            <label for="player-username">Minecraft username</label>
+            <input class="control" id="player-username" type="text" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" required placeholder="PlayerName">
+            <span class="field-hint">3–16 letters, numbers or underscores.</span>
+          </div>
+          <div class="field">
+            <label for="player-mode">Game mode</label>
+            <select class="control" id="player-mode" required></select>
+          </div>
+          <div class="field">
+            <label for="player-server">Server</label>
+            <select class="control" id="player-server" required></select>
+          </div>
+          <div class="field">
+            <label for="player-tier">Tier</label>
+            <select class="control" id="player-tier" required></select>
+          </div>
+          <div class="form-error" id="player-error" role="alert"></div>
+        </div>
+        <div class="form-footer">
+          <button class="button" type="button" data-close="player-dialog">Cancel</button>
+          <button class="button button-primary" type="submit">Save player</button>
+        </div>
+      </form>
+    </div>
   </dialog>
-  <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog id="tiers-dialog">
+    <div class="dialog-head">
+      <h2 class="dialog-title">Manage tiers</h2>
+      <button class="dialog-close" type="button" data-close="tiers-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <form id="tiers-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="tiers-text">Shared tier names</label>
+            <textarea class="control" id="tiers-text" spellcheck="false" required></textarea>
+            <span class="field-hint">One name per line, highest tier first. Everyone sees the same list. A tier already used by a player cannot be removed.</span>
+          </div>
+          <div class="form-error" id="tiers-error" role="alert"></div>
+        </div>
+        <div class="form-footer">
+          <button class="button" type="button" data-close="tiers-dialog">Cancel</button>
+          <button class="button button-primary" type="submit">Save tier list</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="auth-dialog">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="auth-title">Owner sign in</h2>
+      <button class="dialog-close" type="button" data-close="auth-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <form id="auth-form">
+        <div class="form-grid">
+          <div class="auth-help" id="auth-help">Sign in to manage the shared Bean Tiers leaderboard. Only the approved owner account can make changes.</div>
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input class="control" id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input class="control" id="auth-password" type="password" minlength="8" autocomplete="current-password" required>
+          </div>
+          <div class="form-error" id="auth-error" role="alert"></div>
+          <div class="auth-help" id="signup-switch-wrap">Need an owner account? <button class="auth-switch" id="signup-switch" type="button">Create account</button></div>
+          <div class="activation-box" id="activation-box" hidden>
+            This account is signed in but is not yet approved to edit the rankings. Account ID:
+            <code id="account-id"></code>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button class="button" type="button" data-close="auth-dialog">Close</button>
+          <button class="button button-primary" type="submit" id="auth-submit">Sign in</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
 
   <script>
-    (() => {
-      const STORAGE_KEY = "tierlist-minecraft-roster-v1";
-      const TIERS_STORAGE_KEY = "tierlist-minecraft-tiers-v1";
-      const SERVERS = ["Minemen Club", "MCPvP", "FlowPvP"];
-      const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP"];
-      const DEFAULT_TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "Unranked"];
-      const $ = (selector) => document.querySelector(selector);
-      const dialog = $("#player-dialog");
-      const tiersDialog = $("#tiers-dialog");
-      const form = $("#player-form");
-      const tiersForm = $("#tiers-form");
-      const tbody = $("#player-list");
-      let tiers = readTiers();
-      let players = readPlayers();
-      let toastTimer;
+    const SUPABASE_URL = "https://dnrmkansylofffavzegj.supabase.co";
+    const SUPABASE_PUBLIC_KEY = "sb_publishable_iAUtMq2fROBlNbmmW-kPlw_OvpTs01Z";
+    const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP"];
+    const SERVERS = ["Minemen Club", "MCPvP", "FlowPvP"];
+    const DEFAULT_TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "Unranked"];
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY);
 
-      function readTiers() {
-        const stored = localStorage.getItem(TIERS_STORAGE_KEY);
-        if (!stored) return [...DEFAULT_TIERS];
-        const parsed = JSON.parse(stored);
-        if (!Array.isArray(parsed) || parsed.length === 0 || parsed.some((tier) => typeof tier !== "string" || !tier.trim())) {
-          throw new Error("Saved tier list has an invalid format.");
-        }
-        return parsed;
+    let players = [];
+    let tiers = [...DEFAULT_TIERS];
+    let activeMode = "All modes";
+    let currentUser = null;
+    let isOwner = false;
+    let authMode = "signin";
+    let toastTimer;
+
+    const $ = (selector) => document.querySelector(selector);
+    const playerDialog = $("#player-dialog");
+    const tiersDialog = $("#tiers-dialog");
+    const authDialog = $("#auth-dialog");
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[character]));
+    }
+
+    function showNotice(message, isError) {
+      const notice = $("#notice");
+      notice.textContent = message;
+      notice.classList.toggle("error", Boolean(isError));
+      notice.classList.add("show");
+    }
+
+    function clearNotice() {
+      $("#notice").classList.remove("show", "error");
+      $("#notice").textContent = "";
+    }
+
+    function showToast(message, isError) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.toggle("error", Boolean(isError));
+      toast.classList.add("show");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove("show"), 3200);
+    }
+
+    function fillSelect(select, values, firstLabel) {
+      const firstOption = `<option value="">${escapeHTML(firstLabel)}</option>`;
+      select.innerHTML = firstOption + values.map((value) =>
+        `<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`
+      ).join("");
+    }
+
+    function renderModeTabs() {
+      const allModes = ["All modes", ...MODES];
+      $("#mode-tabs").innerHTML = allModes.map((mode) =>
+        `<button class="mode-tab${mode === activeMode ? " active" : ""}" type="button" data-mode="${escapeHTML(mode)}" aria-pressed="${mode === activeMode}">${escapeHTML(mode)}</button>`
+      ).join("");
+    }
+
+    function renderFilters() {
+      const serverSelect = $("#server-filter");
+      const tierSelect = $("#tier-filter");
+      const currentServer = serverSelect.value;
+      const currentTier = tierSelect.value;
+      fillSelect(serverSelect, SERVERS, "All servers");
+      fillSelect(tierSelect, tiers, "All tiers");
+      if (SERVERS.includes(currentServer)) serverSelect.value = currentServer;
+      if (tiers.includes(currentTier)) tierSelect.value = currentTier;
+    }
+
+    function tierPosition(tier) {
+      const index = tiers.indexOf(tier);
+      return index < 0 ? tiers.length : index;
+    }
+
+    function tierClass(tier) {
+      const index = tierPosition(tier);
+      if (String(tier).toLowerCase() === "unranked") return "tier-unranked";
+      return `tier-${Math.min(index + 1, 5)}`;
+    }
+
+    function filteredPlayers() {
+      const query = $("#search-input").value.trim().toLowerCase();
+      const server = $("#server-filter").value;
+      const tier = $("#tier-filter").value;
+      return players
+        .filter((player) => activeMode === "All modes" || player.mode === activeMode)
+        .filter((player) => !server || player.server === server)
+        .filter((player) => !tier || player.tier === tier)
+        .filter((player) => !query || player.username.toLowerCase().includes(query))
+        .sort((a, b) => tierPosition(a.tier) - tierPosition(b.tier) || a.username.localeCompare(b.username));
+    }
+
+    function renderPlayers() {
+      const visiblePlayers = filteredPlayers();
+      $("#player-list").innerHTML = visiblePlayers.map((player, index) => {
+        const rank = index + 1;
+        const rankClass = rank <= 3 ? ` rank-${rank}` : "";
+        const actions = isOwner
+          ? `<span class="row-actions">
+              <button class="icon-button" type="button" data-edit="${escapeHTML(player.id)}" aria-label="Edit ${escapeHTML(player.username)}" title="Edit">✎</button>
+              <button class="icon-button delete" type="button" data-delete="${escapeHTML(player.id)}" aria-label="Delete ${escapeHTML(player.username)}" title="Delete">×</button>
+            </span>`
+          : "<span></span>";
+        return `<div class="player-row">
+          <span class="rank-cell"><span class="rank-number${rankClass}">${rank}</span></span>
+          <span class="player-cell"><span class="player-name">${escapeHTML(player.username)}</span><span class="player-mode">${escapeHTML(player.mode)}</span></span>
+          <span class="server-tag" data-server="${escapeHTML(player.server)}">${escapeHTML(player.server)}</span>
+          <span class="tier-badge ${tierClass(player.tier)}">${escapeHTML(player.tier)}</span>
+          ${actions}
+        </div>`;
+      }).join("");
+
+      const empty = visiblePlayers.length === 0;
+      $("#empty-state").hidden = !empty;
+      $("#player-list").hidden = empty;
+      $("#result-count").textContent = `${visiblePlayers.length} ${visiblePlayers.length === 1 ? "player" : "players"}`;
+      $("#stat-entries").textContent = players.length.toLocaleString();
+      $("#empty-title").textContent = players.length === 0 ? "No players yet" : "No players found";
+      $("#empty-copy").textContent = players.length === 0
+        ? (isOwner ? "Add the first player to start building the shared leaderboard." : "The Bean Tiers owner can add the first player after signing in.")
+        : "Try another search or change the selected mode, server or tier.";
+      $("#action-heading").textContent = isOwner ? "Edit" : "";
+    }
+
+    function renderAuth() {
+      $("#owner-controls").hidden = !isOwner;
+      $("#auth-button").hidden = isOwner;
+      $("#signout-button").hidden = !currentUser;
+      if (currentUser && !isOwner) {
+        $("#auth-button").hidden = false;
+        $("#auth-button").textContent = "Account pending";
+      } else {
+        $("#auth-button").textContent = "Owner sign in";
       }
+      $("#activation-box").hidden = !(currentUser && !isOwner);
+      $("#account-id").textContent = currentUser && !isOwner ? currentUser.id : "";
+    }
 
-      function readPlayers() {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) return [];
-        const parsed = JSON.parse(stored);
-        if (!Array.isArray(parsed)) throw new Error("Saved roster data has an invalid format.");
-        return parsed.filter((player) =>
-          player && typeof player.id === "string" &&
-          typeof player.username === "string" &&
-          SERVERS.includes(player.server) &&
-          MODES.includes(player.mode) &&
-          tiers.includes(player.tier) &&
-          typeof player.updatedAt === "string"
-        );
+    async function refreshOwnerStatus() {
+      currentUser = null;
+      isOwner = false;
+      const { data, error } = await db.auth.getSession();
+      if (error) {
+        showNotice(`Could not check the sign-in session: ${error.message}`, true);
+        renderAuth();
+        return;
       }
-
-      function savePlayers() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
-          $("#notice").textContent = "Saved only on this device. No connection to Minecraft servers is required.";
-          $("#notice").classList.remove("error");
-          return true;
-        } catch (error) {
-          $("#notice").textContent = "Could not save your roster. Check that browser storage is enabled.";
-          $("#notice").classList.add("error");
-          return false;
-        }
-      }
-
-      function fillSelect(select, options, placeholder) {
-        if (placeholder) select.add(new Option(placeholder, ""));
-        options.forEach((value) => select.add(new Option(value, value)));
-      }
-
-      function refreshTierOptions() {
-        const selectedFilter = $("#tier-filter").value;
-        $("#tier").replaceChildren();
-        $("#tier-filter").replaceChildren();
-        fillSelect($("#tier"), tiers);
-        fillSelect($("#tier-filter"), tiers, "All tiers");
-        if (tiers.includes(selectedFilter)) $("#tier-filter").value = selectedFilter;
-      }
-
-      fillSelect($("#server"), SERVERS);
-      fillSelect($("#mode"), MODES);
-      fillSelect($("#server-filter"), SERVERS);
-      fillSelect($("#mode-filter"), MODES);
-      refreshTierOptions();
-
-      function tierClass(tier) {
-        if (tier === "Unranked") return "unranked";
-        const position = tiers.indexOf(tier);
-        return position === 0 ? "tier-1" : position === 1 ? "tier-2" : "";
-      }
-
-      function escapeText(value) {
-        const span = document.createElement("span");
-        span.textContent = value;
-        return span.innerHTML;
-      }
-
-      function formatDate(value) {
-        const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
-      }
-
-      function render() {
-        const query = $("#search").value.trim().toLowerCase();
-        const server = $("#server-filter").value;
-        const mode = $("#mode-filter").value;
-        const tier = $("#tier-filter").value;
-        const filtered = players.filter((player) =>
-          player.username.toLowerCase().includes(query) &&
-          (!server || player.server === server) &&
-          (!mode || player.mode === mode) &&
-          (!tier || player.tier === tier)
-        ).sort((a, b) => a.username.localeCompare(b.username));
-
-        tbody.replaceChildren();
-        filtered.forEach((player) => {
-          const row = document.createElement("tr");
-          row.innerHTML = `
-            <td><span class="player-name">${escapeText(player.username)}</span><span class="player-sub">Minecraft player</span></td>
-            <td><span class="server-tag">${escapeText(player.server)}</span></td>
-            <td><span class="mode-tag">${escapeText(player.mode)}</span></td>
-            <td><span class="tier-badge ${tierClass(player.tier)}">${escapeText(player.tier)}</span></td>
-            <td>${formatDate(player.updatedAt)}</td>
-            <td><div class="actions">
-              <button class="icon-button" type="button" data-action="edit" data-id="${escapeText(player.id)}" aria-label="Edit ${escapeText(player.username)}">✎</button>
-              <button class="icon-button delete" type="button" data-action="delete" data-id="${escapeText(player.id)}" aria-label="Remove ${escapeText(player.username)}">×</button>
-            </div></td>`;
-          tbody.append(row);
-        });
-
-        $("#total-count").textContent = players.length;
-        $("#ranked-count").textContent = players.filter((player) => player.tier !== "Unranked").length;
-        $("#mode-count").innerHTML = `${new Set(players.map((player) => player.mode)).size}<small>of 6</small>`;
-        $("#visible-count").textContent = `${filtered.length} ${filtered.length === 1 ? "player" : "players"}`;
-        $("#empty-state").hidden = filtered.length !== 0;
-        if (players.length === 0) {
-          $("#empty-title").textContent = "No players yet";
-          $("#empty-message").textContent = "Add your first player to start building the roster.";
+      currentUser = data.session ? data.session.user : null;
+      if (currentUser) {
+        const result = await db.rpc("is_bean_tiers_admin");
+        if (result.error) {
+          showNotice(`Could not verify owner access: ${result.error.message}`, true);
         } else {
-          $("#empty-title").textContent = "No players found";
-          $("#empty-message").textContent = "Try another search or clear the filters.";
+          isOwner = result.data === true;
         }
       }
+      renderAuth();
+      renderPlayers();
+    }
 
-      function openForm(player) {
-        form.reset();
-        $("#player-id").value = player ? player.id : "";
-        $("#dialog-title").textContent = player ? "Edit player" : "Add a player";
-        form.elements.username.value = player ? player.username : "";
-        form.elements.server.value = player ? player.server : SERVERS[0];
-        form.elements.mode.value = player ? player.mode : MODES[0];
-        form.elements.tier.value = player ? player.tier : tiers[0];
-        dialog.showModal();
-        $("#username").focus();
+    async function applySession(session) {
+      currentUser = session ? session.user : null;
+      isOwner = false;
+      if (currentUser) {
+        const { data, error } = await db.rpc("is_bean_tiers_admin");
+        if (error) {
+          showNotice(`Could not verify owner access: ${error.message}`, true);
+        } else {
+          isOwner = data === true;
+        }
       }
+      renderAuth();
+      renderPlayers();
+    }
 
-      function openTiersForm() {
-        $("#tier-names").value = tiers.join("\n");
-        $("#tiers-error").hidden = true;
-        tiersDialog.showModal();
-        $("#tier-names").focus();
+    async function loadSharedData() {
+      const { data, error } = await db
+        .from("bean_tierlist")
+        .select("players, tiers")
+        .eq("id", 1)
+        .single();
+      if (error) {
+        $("#live-status").textContent = "Connection issue";
+        showNotice(`Could not load the shared leaderboard: ${error.message}`, true);
+        return;
       }
+      players = Array.isArray(data.players) ? data.players : [];
+      tiers = Array.isArray(data.tiers) && data.tiers.length ? data.tiers : [...DEFAULT_TIERS];
+      renderModeTabs();
+      renderFilters();
+      renderPlayers();
+      $("#live-status").textContent = "Live · Shared";
+      clearNotice();
+    }
 
-      function showToast(message) {
-        const toast = $("#toast");
-        toast.textContent = message;
-        toast.hidden = false;
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => { toast.hidden = true; }, 2500);
+    async function saveSharedData(nextPlayers, nextTiers) {
+      if (!isOwner || !currentUser) {
+        showToast("Only the approved owner can make changes.", true);
+        return false;
       }
+      const { data, error } = await db
+        .from("bean_tierlist")
+        .update({
+          players: nextPlayers,
+          tiers: nextTiers,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", 1)
+        .select("id");
+      if (error) {
+        showToast(`Could not save changes: ${error.message}`, true);
+        return false;
+      }
+      if (!data || data.length !== 1) {
+        showToast("The database did not accept the change. Check owner access and try again.", true);
+        return false;
+      }
+      players = nextPlayers;
+      tiers = nextTiers;
+      renderModeTabs();
+      renderFilters();
+      renderPlayers();
+      showToast("Changes saved. The public leaderboard is updated.");
+      return true;
+    }
 
-      $("#add-player").addEventListener("click", () => openForm(null));
-      $("#manage-tiers").addEventListener("click", openTiersForm);
-      $("#close-dialog").addEventListener("click", () => dialog.close());
-      $("#cancel-dialog").addEventListener("click", () => dialog.close());
-      $("#close-tiers").addEventListener("click", () => tiersDialog.close());
-      $("#cancel-tiers").addEventListener("click", () => tiersDialog.close());
-      $("#search").addEventListener("input", render);
-      ["server-filter", "mode-filter", "tier-filter"].forEach((id) => $(`#${id}`).addEventListener("change", render));
+    function populatePlayerForm(player) {
+      $("#player-id").value = player ? player.id : "";
+      $("#player-username").value = player ? player.username : "";
+      fillSelect($("#player-mode"), MODES, "Choose a mode");
+      fillSelect($("#player-server"), SERVERS, "Choose a server");
+      fillSelect($("#player-tier"), tiers, "Choose a tier");
+      $("#player-mode").value = player ? player.mode : (MODES.includes(activeMode) ? activeMode : "");
+      $("#player-server").value = player ? player.server : "";
+      $("#player-tier").value = player ? player.tier : "";
+      $("#player-dialog-title").textContent = player ? "Edit player" : "Add player";
+      $("#player-error").classList.remove("show");
+      $("#player-error").textContent = "";
+      playerDialog.showModal();
+      $("#player-username").focus();
+    }
 
-      tiersForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const nextTiers = $("#tier-names").value.split(/\r?\n/).map((tier) => tier.trim()).filter(Boolean);
-        const error = $("#tiers-error");
-        const duplicateTiers = nextTiers.filter((tier, index) =>
-          nextTiers.findIndex((item) => item.toLocaleLowerCase() === tier.toLocaleLowerCase()) !== index
-        );
-        if (nextTiers.length === 0) {
-          error.textContent = "Add at least one tier.";
-          error.hidden = false;
-          return;
-        }
-        if (nextTiers.some((tier) => tier.length > 32)) {
-          error.textContent = "Tier names must be 32 characters or fewer.";
-          error.hidden = false;
-          return;
-        }
-        if (duplicateTiers.length > 0) {
-          error.textContent = "Each tier name must be unique.";
-          error.hidden = false;
-          return;
-        }
-        const assignedTiers = [...new Set(players.map((player) => player.tier))];
-        const removedAssignedTiers = assignedTiers.filter((tier) => !nextTiers.includes(tier));
-        if (removedAssignedTiers.length > 0) {
-          error.textContent = `Reassign players from ${removedAssignedTiers.join(", ")} before removing those tiers.`;
-          error.hidden = false;
-          return;
-        }
-        try {
-          localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(nextTiers));
-        } catch (saveError) {
-          error.textContent = "Could not save your tiers. Check that browser storage is enabled.";
-          error.hidden = false;
-          return;
-        }
-        tiers = nextTiers;
-        refreshTierOptions();
-        render();
-        tiersDialog.close();
-        showToast("Your tier system was updated");
-      });
+    function showFormError(element, message) {
+      element.textContent = message;
+      element.classList.add("show");
+    }
 
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const id = $("#player-id").value;
-        const record = {
-          id: id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`),
-          username: form.elements.username.value.trim(),
-          server: form.elements.server.value,
-          mode: form.elements.mode.value,
-          tier: form.elements.tier.value,
-          updatedAt: new Date().toISOString()
-        };
-        if (!record.username) return;
-        if (id) players = players.map((player) => player.id === id ? record : player);
-        else players.push(record);
-        if (savePlayers()) {
-          render();
-          dialog.close();
-          showToast(id ? "Player updated" : "Player added to your roster");
-        }
-      });
+    async function handlePlayerSubmit(event) {
+      event.preventDefault();
+      const id = $("#player-id").value || crypto.randomUUID();
+      const username = $("#player-username").value.trim();
+      const mode = $("#player-mode").value;
+      const server = $("#player-server").value;
+      const tier = $("#player-tier").value;
+      const duplicate = players.some((player) =>
+        player.id !== id &&
+        player.username.toLowerCase() === username.toLowerCase() &&
+        player.mode === mode &&
+        player.server === server
+      );
+      if (duplicate) {
+        showFormError($("#player-error"), "That player already has an entry for this mode and server.");
+        return;
+      }
+      const previous = players.find((player) => player.id === id);
+      const entry = { id, username, mode, server, tier, updatedAt: new Date().toISOString() };
+      const nextPlayers = previous
+        ? players.map((player) => player.id === id ? entry : player)
+        : [...players, entry];
+      const saved = await saveSharedData(nextPlayers, tiers);
+      if (saved) playerDialog.close();
+    }
 
-      tbody.addEventListener("click", (event) => {
-        const button = event.target.closest("button[data-action]");
-        if (!button) return;
-        const player = players.find((item) => item.id === button.dataset.id);
-        if (!player) return;
-        if (button.dataset.action === "edit") openForm(player);
-        if (button.dataset.action === "delete" && window.confirm(`Remove ${player.username} from your roster?`)) {
-          players = players.filter((item) => item.id !== player.id);
-          if (savePlayers()) {
-            render();
-            showToast("Player removed");
-          }
-        }
-      });
+    async function handleTierSubmit(event) {
+      event.preventDefault();
+      const nextTiers = $("#tiers-text").value
+        .split(/\r?\n/)
+        .map((tier) => tier.trim())
+        .filter(Boolean);
+      const errorElement = $("#tiers-error");
+      errorElement.classList.remove("show");
+      if (nextTiers.length < 1 || nextTiers.length > 16) {
+        showFormError(errorElement, "Enter between 1 and 16 tier names.");
+        return;
+      }
+      const folded = nextTiers.map((tier) => tier.toLowerCase());
+      if (new Set(folded).size !== folded.length) {
+        showFormError(errorElement, "Tier names must be unique, ignoring letter case.");
+        return;
+      }
+      const removedInUse = players.find((player) => !folded.includes(player.tier.toLowerCase()));
+      if (removedInUse) {
+        showFormError(errorElement, `Move ${removedInUse.username} from ${removedInUse.tier} before removing that tier.`);
+        return;
+      }
+      const saved = await saveSharedData(players, nextTiers);
+      if (saved) tiersDialog.close();
+    }
 
-      render();
-    })();
+    function openAuthDialog() {
+      authMode = "signin";
+      $("#auth-title").textContent = "Owner sign in";
+      $("#auth-submit").textContent = "Sign in";
+      $("#auth-password").autocomplete = "current-password";
+      $("#auth-help").textContent = "Sign in to manage the shared Bean Tiers leaderboard. Only the approved owner account can make changes.";
+      $("#signup-switch-wrap").hidden = false;
+      $("#auth-error").classList.remove("show");
+      $("#auth-error").textContent = "";
+      $("#activation-box").hidden = !(currentUser && !isOwner);
+      $("#account-id").textContent = currentUser && !isOwner ? currentUser.id : "";
+      authDialog.showModal();
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const email = $("#auth-email").value.trim();
+      const password = $("#auth-password").value;
+      const errorElement = $("#auth-error");
+      errorElement.classList.remove("show");
+      errorElement.textContent = "";
+
+      const result = authMode === "signup"
+        ? await db.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href } })
+        : await db.auth.signInWithPassword({ email, password });
+
+      if (result.error) {
+        showFormError(errorElement, result.error.message);
+        return;
+      }
+      if (authMode === "signup" && !result.data.session) {
+        showFormError(errorElement, "Check your email to confirm the new account, then sign in here. Only the approved owner account can edit.");
+        return;
+      }
+      await applySession(result.data.session);
+      if (!isOwner) {
+        showFormError(errorElement, "Signed in, but this account is not approved to edit the rankings. The account ID is shown below.");
+        $("#activation-box").hidden = false;
+        $("#account-id").textContent = currentUser ? currentUser.id : "";
+        return;
+      }
+      authDialog.close();
+      showToast("Owner access confirmed.");
+    }
+
+    function attachRealtime() {
+      db.channel("bean-tiers-live")
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "bean_tierlist",
+          filter: "id=eq.1"
+        }, (payload) => {
+          if (!payload.new || payload.new.id !== 1) return;
+          players = Array.isArray(payload.new.players) ? payload.new.players : [];
+          tiers = Array.isArray(payload.new.tiers) && payload.new.tiers.length ? payload.new.tiers : [...DEFAULT_TIERS];
+          renderModeTabs();
+          renderFilters();
+          renderPlayers();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") $("#live-status").textContent = "Live · Shared";
+        });
+    }
+
+    $("#mode-tabs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-mode]");
+      if (!button) return;
+      activeMode = button.dataset.mode;
+      renderModeTabs();
+      renderPlayers();
+    });
+    $("#search-input").addEventListener("input", renderPlayers);
+    $("#server-filter").addEventListener("change", renderPlayers);
+    $("#tier-filter").addEventListener("change", renderPlayers);
+    $("#player-form").addEventListener("submit", handlePlayerSubmit);
+    $("#tiers-form").addEventListener("submit", handleTierSubmit);
+    $("#auth-form").addEventListener("submit", handleAuthSubmit);
+    $("#auth-button").addEventListener("click", openAuthDialog);
+    $("#signout-button").addEventListener("click", async () => {
+      const { error } = await db.auth.signOut();
+      if (error) {
+        showToast(`Could not sign out: ${error.message}`, true);
+        return;
+      }
+      await applySession(null);
+      showToast("Signed out.");
+    });
+    $("#add-player-button").addEventListener("click", () => populatePlayerForm(null));
+    $("#manage-tiers-button").addEventListener("click", () => {
+      $("#tiers-text").value = tiers.join("\n");
+      $("#tiers-error").classList.remove("show");
+      $("#tiers-error").textContent = "";
+      tiersDialog.showModal();
+    });
+    $("#player-list").addEventListener("click", async (event) => {
+      const editButton = event.target.closest("[data-edit]");
+      const deleteButton = event.target.closest("[data-delete]");
+      if (editButton) {
+        const player = players.find((item) => item.id === editButton.dataset.edit);
+        if (player) populatePlayerForm(player);
+      }
+      if (deleteButton) {
+        const player = players.find((item) => item.id === deleteButton.dataset.delete);
+        if (!player || !window.confirm(`Remove ${player.username} from the shared leaderboard?`)) return;
+        const saved = await saveSharedData(players.filter((item) => item.id !== player.id), tiers);
+        if (saved) showToast(`${player.username} was removed.`);
+      }
+    });
+    $("#signup-switch").addEventListener("click", () => {
+      authMode = "signup";
+      $("#auth-title").textContent = "Create owner account";
+      $("#auth-submit").textContent = "Create account";
+      $("#auth-password").autocomplete = "new-password";
+      $("#auth-help").textContent = "Create an account for the site owner. Email confirmation may be required. New accounts are read-only until approved by the owner.";
+      $("#signup-switch-wrap").hidden = true;
+      $("#auth-error").classList.remove("show");
+      $("#auth-error").textContent = "";
+    });
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-close]");
+      if (button) document.getElementById(button.dataset.close).close();
+    });
+
+    renderModeTabs();
+    renderFilters();
+    renderPlayers();
+    loadSharedData();
+    refreshOwnerStatus();
+    db.auth.onAuthStateChange((_event, session) => { applySession(session); });
+    attachRealtime();
   </script>
 </body>
 </html>

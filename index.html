@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101311">
+  <title>Bean Tiers — Minecraft PvP</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101311;
+      --panel: #171b18;
+      --panel-raised: #1d221e;
+      --line: #2a312c;
+      --text: #f0f3ef;
+      --muted: #9aa49c;
+      --green: #b7f36b;
+      --green-dark: #202c17;
+      --orange: #f3ac6b;
+      --red: #f08080;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 86% 0%, #25321c 0, transparent 33rem),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--green);
+      color: #17200f;
+      font-size: 19px;
+    }
+    .brand-name { font-size: 17px; }
+    .brand-name span { color: var(--green); }
+    .site-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--green); box-shadow: 0 0 12px #b7f36b88; }
+
+    main { padding: 46px 0 64px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 9px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 43px); letter-spacing: -.055em; line-height: 1.08; }
+    .subtitle { margin: 12px 0 0; max-width: 580px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .add-button, .primary-button {
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: #17200f;
+      font-weight: 750;
+      transition: transform .15s, background .15s;
+    }
+    .add-button { padding: 12px 17px; white-space: nowrap; }
+    .add-button:hover, .primary-button:hover { background: #c9ff87; transform: translateY(-1px); }
+    .intro-actions { display: flex; align-items: center; gap: 9px; }
+    .manage-button { min-height: 43px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #171b18; color: var(--text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .manage-button:hover { border-color: #53614f; background: var(--panel-raised); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+    .stat {
+      min-height: 104px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(140deg, #1a1f1b, #151916);
+    }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .stat-value { display: block; margin-top: 9px; font-size: 27px; font-weight: 750; letter-spacing: -.04em; }
+    .stat-value small { margin-left: 5px; color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
+
+    .roster { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .roster-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px; border-bottom: 1px solid var(--line); }
+    .roster-title { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .roster-count { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 550; }
+    .filters { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+    .control {
+      min-height: 37px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      background: #111512;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .control:focus, .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b18; }
+    .search { width: 185px; padding: 0 11px; }
+    .filters select { padding: 0 28px 0 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 12px 20px; background: #141815; color: #849087; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    td { padding: 15px 20px; border-top: 1px solid #252b27; font-size: 13px; }
+    tbody tr:hover { background: #1b201c; }
+    .player-name { font-weight: 700; }
+    .player-sub { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .server-tag, .mode-tag, .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .server-tag { padding: 5px 8px; background: #222925; color: #c3cdc5; }
+    .mode-tag { color: #c3cdc5; }
+    .tier-badge { min-width: 45px; justify-content: center; padding: 5px 8px; background: var(--green-dark); color: var(--green); }
+    .tier-badge.tier-1 { background: #32271d; color: #f3ac6b; }
+    .tier-badge.tier-2 { background: #252a32; color: #a9c5ff; }
+    .tier-badge.unranked { background: #252a27; color: #a2aaa4; }
+    .actions { display: flex; justify-content: end; gap: 6px; }
+    .icon-button {
+      width: 31px;
+      height: 31px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .icon-button:hover { border-color: var(--line); background: #232924; color: var(--text); }
+    .icon-button.delete:hover { color: var(--red); }
+    .empty { padding: 50px 20px; text-align: center; }
+    .empty-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 13px; border: 1px solid var(--line); border-radius: 13px; color: var(--green); font-size: 19px; }
+    .empty h3 { margin: 0 0 7px; font-size: 14px; }
+    .empty p { margin: 0; color: var(--muted); font-size: 12px; }
+    .notice { min-height: 20px; margin: 12px 2px 0; color: var(--muted); font-size: 11px; }
+    .notice.error { color: var(--red); }
+
+    dialog {
+      width: min(440px, calc(100% - 30px));
+      padding: 0;
+      border: 1px solid #39423b;
+      border-radius: 16px;
+      background: #171b18;
+      color: var(--text);
+      box-shadow: 0 25px 80px #000b;
+    }
+    dialog::backdrop { background: #070907c9; backdrop-filter: blur(3px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: start; padding: 20px 21px 16px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .close-button { border: 0; background: none; color: var(--muted); font-size: 21px; line-height: 1; }
+    form { padding: 18px 21px 21px; }
+    .field { margin-bottom: 15px; }
+    .field label { display: block; margin-bottom: 7px; color: #c9d0ca; font-size: 12px; font-weight: 650; }
+    .field input, .field select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      background: #111512;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .field textarea {
+      width: 100%;
+      min-height: 176px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      resize: vertical;
+      background: #111512;
+      color: var(--text);
+      font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px #b7f36b18; }
+    .field-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .field-error { margin: 0; color: var(--red); font-size: 12px; line-height: 1.5; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-actions { display: flex; justify-content: end; gap: 9px; margin-top: 20px; }
+    .secondary-button, .primary-button { min-height: 38px; padding: 0 14px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+    .secondary-button { border: 1px solid var(--line); background: transparent; color: var(--text); }
+    .secondary-button:hover { background: var(--panel-raised); }
+    .primary-button { border: 0; }
+    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 3; padding: 11px 15px; border: 1px solid #42533b; border-radius: 9px; background: #20291d; color: #d7f6bf; font-size: 12px; box-shadow: 0 8px 30px #0006; }
+    .toast[hidden] { display: none; }
+    footer { padding: 20px 0 0; color: #748078; font-size: 11px; text-align: center; }
+
+    @media (max-width: 700px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      main { padding-top: 32px; }
+      .intro { align-items: start; flex-direction: column; }
+      .intro-actions { width: 100%; }
+      .add-button { flex: 1; }
+      .stats { gap: 8px; }
+      .stat { min-height: 88px; padding: 14px 12px; }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 23px; }
+      .roster-head { align-items: start; flex-direction: column; padding: 16px; }
+      .filters { width: 100%; justify-content: start; }
+      .search { flex: 1; min-width: 130px; }
+      .filters select { flex: 1; min-width: 100px; }
+      table { min-width: 680px; }
+      th, td { padding-left: 14px; padding-right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand" aria-label="Bean Tiers home">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div class="brand-name">Bean <span>Tiers</span></div>
+      </div>
+      <div class="site-label"><span class="status-dot" aria-hidden="true"></span> Minecraft PvP</div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Community rankings</p>
+        <h1>Your PvP tier roster.</h1>
+        <p class="subtitle">Keep track of players across your favorite servers and gamemodes. Set up your own tier names and ranking order.</p>
+      </div>
+        <div class="intro-actions">
+          <button class="manage-button" id="manage-tiers" type="button">Manage tiers</button>
+          <button class="add-button" id="add-player" type="button">＋ Add a player</button>
+        </div>
+    </section>
+
+    <section class="stats" aria-label="Roster summary">
+      <div class="stat"><span class="stat-label">Players tracked</span><strong class="stat-value" id="total-count">0</strong></div>
+      <div class="stat"><span class="stat-label">Ranked players</span><strong class="stat-value" id="ranked-count">0</strong></div>
+      <div class="stat"><span class="stat-label">Gamemodes covered</span><strong class="stat-value" id="mode-count">0<small>of 6</small></strong></div>
+    </section>
+
+    <section class="roster" aria-labelledby="roster-heading">
+      <div class="roster-head">
+        <h2 class="roster-title" id="roster-heading">Player roster <span class="roster-count" id="visible-count">0 players</span></h2>
+        <div class="filters" aria-label="Filter roster">
+          <input class="control search" id="search" type="search" placeholder="Search username..." aria-label="Search username">
+          <select class="control" id="server-filter" aria-label="Filter by server"><option value="">All servers</option></select>
+          <select class="control" id="mode-filter" aria-label="Filter by gamemode"><option value="">All modes</option></select>
+          <select class="control" id="tier-filter" aria-label="Filter by tier"><option value="">All tiers</option></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Player</th><th>Server</th><th>Gamemode</th><th>Tier</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="player-list"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty-state">
+        <div class="empty-icon" aria-hidden="true">✦</div>
+        <h3 id="empty-title">No players yet</h3>
+        <p id="empty-message">Add your first player to start building the roster.</p>
+      </div>
+    </section>
+    <p class="notice" id="notice" role="status">Saved only on this device. No connection to Minecraft servers is required.</p>
+    <footer>Community-maintained rankings · Not affiliated with the listed servers</footer>
+  </main>
+
+  <dialog id="player-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <div><h2 id="dialog-title">Add a player</h2><p>Enter the player's tier for one gamemode.</p></div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="player-form">
+      <input id="player-id" type="hidden">
+      <div class="field">
+        <label for="username">Minecraft username</label>
+        <input id="username" name="username" maxlength="16" autocomplete="off" placeholder="e.g. Steve" required>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="server">Server</label>
+          <select id="server" name="server" required></select>
+        </div>
+        <div class="field">
+          <label for="mode">Gamemode</label>
+          <select id="mode" name="mode" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tier">Tier</label>
+        <select id="tier" name="tier" required></select>
+      </div>
+      <div class="form-actions">
+        <button class="secondary-button" id="cancel-dialog" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Save player</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="tiers-dialog" aria-labelledby="tiers-title">
+    <div class="dialog-head">
+      <div><h2 id="tiers-title">Your tier system</h2><p>These tiers are shared across every gamemode.</p></div>
+      <button class="close-button" id="close-tiers" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="tiers-form">
+      <div class="field">
+        <label for="tier-names">Tier names</label>
+        <textarea id="tier-names" name="tierNames" maxlength="800" spellcheck="false" required></textarea>
+        <p class="field-hint">One tier per line, ordered from highest to lowest. You can rename these however you like.</p>
+      </div>
+      <p class="field-error" id="tiers-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="secondary-button" id="cancel-tiers" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Save tiers</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "tierlist-minecraft-roster-v1";
+      const TIERS_STORAGE_KEY = "tierlist-minecraft-tiers-v1";
+      const SERVERS = ["Minemen Club", "MCPvP", "FlowPvP"];
+      const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP"];
+      const DEFAULT_TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "Unranked"];
+      const $ = (selector) => document.querySelector(selector);
+      const dialog = $("#player-dialog");
+      const tiersDialog = $("#tiers-dialog");
+      const form = $("#player-form");
+      const tiersForm = $("#tiers-form");
+      const tbody = $("#player-list");
+      let tiers = readTiers();
+      let players = readPlayers();
+      let toastTimer;
+
+      function readTiers() {
+        const stored = localStorage.getItem(TIERS_STORAGE_KEY);
+        if (!stored) return [...DEFAULT_TIERS];
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed) || parsed.length === 0 || parsed.some((tier) => typeof tier !== "string" || !tier.trim())) {
+          throw new Error("Saved tier list has an invalid format.");
+        }
+        return parsed;
+      }
+
+      function readPlayers() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (!stored) return [];
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) throw new Error("Saved roster data has an invalid format.");
+        return parsed.filter((player) =>
+          player && typeof player.id === "string" &&
+          typeof player.username === "string" &&
+          SERVERS.includes(player.server) &&
+          MODES.includes(player.mode) &&
+          tiers.includes(player.tier) &&
+          typeof player.updatedAt === "string"
+        );
+      }
+
+      function savePlayers() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+          $("#notice").textContent = "Saved only on this device. No connection to Minecraft servers is required.";
+          $("#notice").classList.remove("error");
+          return true;
+        } catch (error) {
+          $("#notice").textContent = "Could not save your roster. Check that browser storage is enabled.";
+          $("#notice").classList.add("error");
+          return false;
+        }
+      }
+
+      function fillSelect(select, options, placeholder) {
+        if (placeholder) select.add(new Option(placeholder, ""));
+        options.forEach((value) => select.add(new Option(value, value)));
+      }
+
+      function refreshTierOptions() {
+        const selectedFilter = $("#tier-filter").value;
+        $("#tier").replaceChildren();
+        $("#tier-filter").replaceChildren();
+        fillSelect($("#tier"), tiers);
+        fillSelect($("#tier-filter"), tiers, "All tiers");
+        if (tiers.includes(selectedFilter)) $("#tier-filter").value = selectedFilter;
+      }
+
+      fillSelect($("#server"), SERVERS);
+      fillSelect($("#mode"), MODES);
+      fillSelect($("#server-filter"), SERVERS);
+      fillSelect($("#mode-filter"), MODES);
+      refreshTierOptions();
+
+      function tierClass(tier) {
+        if (tier === "Unranked") return "unranked";
+        const position = tiers.indexOf(tier);
+        return position === 0 ? "tier-1" : position === 1 ? "tier-2" : "";
+      }
+
+      function escapeText(value) {
+        const span = document.createElement("span");
+        span.textContent = value;
+        return span.innerHTML;
+      }
+
+      function formatDate(value) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
+      }
+
+      function render() {
+        const query = $("#search").value.trim().toLowerCase();
+        const server = $("#server-filter").value;
+        const mode = $("#mode-filter").value;
+        const tier = $("#tier-filter").value;
+        const filtered = players.filter((player) =>
+          player.username.toLowerCase().includes(query) &&
+          (!server || player.server === server) &&
+          (!mode || player.mode === mode) &&
+          (!tier || player.tier === tier)
+        ).sort((a, b) => a.username.localeCompare(b.username));
+
+        tbody.replaceChildren();
+        filtered.forEach((player) => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><span class="player-name">${escapeText(player.username)}</span><span class="player-sub">Minecraft player</span></td>
+            <td><span class="server-tag">${escapeText(player.server)}</span></td>
+            <td><span class="mode-tag">${escapeText(player.mode)}</span></td>
+            <td><span class="tier-badge ${tierClass(player.tier)}">${escapeText(player.tier)}</span></td>
+            <td>${formatDate(player.updatedAt)}</td>
+            <td><div class="actions">
+              <button class="icon-button" type="button" data-action="edit" data-id="${escapeText(player.id)}" aria-label="Edit ${escapeText(player.username)}">✎</button>
+              <button class="icon-button delete" type="button" data-action="delete" data-id="${escapeText(player.id)}" aria-label="Remove ${escapeText(player.username)}">×</button>
+            </div></td>`;
+          tbody.append(row);
+        });
+
+        $("#total-count").textContent = players.length;
+        $("#ranked-count").textContent = players.filter((player) => player.tier !== "Unranked").length;
+        $("#mode-count").innerHTML = `${new Set(players.map((player) => player.mode)).size}<small>of 6</small>`;
+        $("#visible-count").textContent = `${filtered.length} ${filtered.length === 1 ? "player" : "players"}`;
+        $("#empty-state").hidden = filtered.length !== 0;
+        if (players.length === 0) {
+          $("#empty-title").textContent = "No players yet";
+          $("#empty-message").textContent = "Add your first player to start building the roster.";
+        } else {
+          $("#empty-title").textContent = "No players found";
+          $("#empty-message").textContent = "Try another search or clear the filters.";
+        }
+      }
+
+      function openForm(player) {
+        form.reset();
+        $("#player-id").value = player ? player.id : "";
+        $("#dialog-title").textContent = player ? "Edit player" : "Add a player";
+        form.elements.username.value = player ? player.username : "";
+        form.elements.server.value = player ? player.server : SERVERS[0];
+        form.elements.mode.value = player ? player.mode : MODES[0];
+        form.elements.tier.value = player ? player.tier : tiers[0];
+        dialog.showModal();
+        $("#username").focus();
+      }
+
+      function openTiersForm() {
+        $("#tier-names").value = tiers.join("\n");
+        $("#tiers-error").hidden = true;
+        tiersDialog.showModal();
+        $("#tier-names").focus();
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => { toast.hidden = true; }, 2500);
+      }
+
+      $("#add-player").addEventListener("click", () => openForm(null));
+      $("#manage-tiers").addEventListener("click", openTiersForm);
+      $("#close-dialog").addEventListener("click", () => dialog.close());
+      $("#cancel-dialog").addEventListener("click", () => dialog.close());
+      $("#close-tiers").addEventListener("click", () => tiersDialog.close());
+      $("#cancel-tiers").addEventListener("click", () => tiersDialog.close());
+      $("#search").addEventListener("input", render);
+      ["server-filter", "mode-filter", "tier-filter"].forEach((id) => $(`#${id}`).addEventListener("change", render));
+
+      tiersForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const nextTiers = $("#tier-names").value.split(/\r?\n/).map((tier) => tier.trim()).filter(Boolean);
+        const error = $("#tiers-error");
+        const duplicateTiers = nextTiers.filter((tier, index) =>
+          nextTiers.findIndex((item) => item.toLocaleLowerCase() === tier.toLocaleLowerCase()) !== index
+        );
+        if (nextTiers.length === 0) {
+          error.textContent = "Add at least one tier.";
+          error.hidden = false;
+          return;
+        }
+        if (nextTiers.some((tier) => tier.length > 32)) {
+          error.textContent = "Tier names must be 32 characters or fewer.";
+          error.hidden = false;
+          return;
+        }
+        if (duplicateTiers.length > 0) {
+          error.textContent = "Each tier name must be unique.";
+          error.hidden = false;
+          return;
+        }
+        const assignedTiers = [...new Set(players.map((player) => player.tier))];
+        const removedAssignedTiers = assignedTiers.filter((tier) => !nextTiers.includes(tier));
+        if (removedAssignedTiers.length > 0) {
+          error.textContent = `Reassign players from ${removedAssignedTiers.join(", ")} before removing those tiers.`;
+          error.hidden = false;
+          return;
+        }
+        try {
+          localStorage.setItem(TIERS_STORAGE_KEY, JSON.stringify(nextTiers));
+        } catch (saveError) {
+          error.textContent = "Could not save your tiers. Check that browser storage is enabled.";
+          error.hidden = false;
+          return;
+        }
+        tiers = nextTiers;
+        refreshTierOptions();
+        render();
+        tiersDialog.close();
+        showToast("Your tier system was updated");
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const id = $("#player-id").value;
+        const record = {
+          id: id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`),
+          username: form.elements.username.value.trim(),
+          server: form.elements.server.value,
+          mode: form.elements.mode.value,
+          tier: form.elements.tier.value,
+          updatedAt: new Date().toISOString()
+        };
+        if (!record.username) return;
+        if (id) players = players.map((player) => player.id === id ? record : player);
+        else players.push(record);
+        if (savePlayers()) {
+          render();
+          dialog.close();
+          showToast(id ? "Player updated" : "Player added to your roster");
+        }
+      });
+
+      tbody.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const player = players.find((item) => item.id === button.dataset.id);
+        if (!player) return;
+        if (button.dataset.action === "edit") openForm(player);
+        if (button.dataset.action === "delete" && window.confirm(`Remove ${player.username} from your roster?`)) {
+          players = players.filter((item) => item.id !== player.id);
+          if (savePlayers()) {
+            render();
+            showToast("Player removed");
+          }
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

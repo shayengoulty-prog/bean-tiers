@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bean_tiers",
+  "version": "${version}",
+  "name": "Bean Tiers",
+  "description": "Shows Bean Tiers player tiers in the Minecraft player list.",
+  "authors": ["Bean Tiers"],
+  "contact": {
+    "homepage": "https://shayengoulty-prog.github.io/bean-tiers/"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.beantiers.tiers.BeanTiersClient"
+    ]
+  },
+  "mixins": [
+    "bean_tiers.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.beantiers.tiers.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "client-bean_tiers.refmap.json",
+  "client": [
+    "PlayerTabOverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

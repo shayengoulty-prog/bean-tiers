@@ -1,0 +1,4 @@
+allprojects {
+    group = "com.beantiers"
+    version = mod_version
+}

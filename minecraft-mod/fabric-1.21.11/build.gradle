@@ -1,0 +1,64 @@
+plugins {
+    id "net.fabricmc.fabric-loom-remap" version "${loom_version}"
+}
+
+base {
+    archivesName = "bean-tiers-fabric-1.21.11"
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "bean_tiers" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+loom.mixin.useLegacyMixinAp = true
+loom.mixin.defaultRefmapName = "bean_tiers.refmap.json"
+
+sourceSets {
+    main {
+        resources.srcDir rootProject.file("src/main/resources")
+    }
+    client {
+        java.srcDir rootProject.file("src/client/java")
+        resources.srcDir rootProject.file("src/client/resources")
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:1.21.11"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    annotationProcessor "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+processResources {
+    inputs.properties(
+        version: project.version,
+        minecraft_version: "1.21.11",
+        java_version: "21"
+    )
+    filesMatching("fabric.mod.json") {
+        expand(
+            version: project.version,
+            minecraft_version: "1.21.11",
+            java_version: "21"
+        )
+    }
+    filesMatching("bean_tiers.mixins.json") {
+        expand(mixin_compatibility: "JAVA_21")
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}

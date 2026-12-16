@@ -634,7 +634,7 @@
 
     <section class="stats" aria-label="Leaderboard statistics">
       <div class="stat"><span class="stat-label">Player entries</span><span class="stat-value" id="stat-entries">—</span></div>
-      <div class="stat"><span class="stat-label">Game modes</span><span class="stat-value">06</span></div>
+      <div class="stat"><span class="stat-label">Game modes</span><span class="stat-value" id="stat-modes">08</span></div>
       <div class="stat"><span class="stat-label">Servers</span><span class="stat-value">03</span></div>
     </section>
 
@@ -781,7 +781,7 @@
   <script>
     const SUPABASE_URL = "https://dnrmkansylofffavzegj.supabase.co";
     const SUPABASE_PUBLIC_KEY = "sb_publishable_iAUtMq2fROBlNbmmW-kPlw_OvpTs01Z";
-    const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP"];
+    const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP", "CartPvP", "Crystal/Vanilla"];
     const SERVERS = ["Minemen Club", "MCPvP", "FlowPvP"];
     const DEFAULT_TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "Unranked"];
     const TIER_POINTS = {
@@ -846,6 +846,7 @@
       $("#mode-tabs").innerHTML = allModes.map((mode) =>
         `<button class="mode-tab${mode === activeMode ? " active" : ""}" type="button" data-mode="${escapeHTML(mode)}" aria-pressed="${mode === activeMode}">${escapeHTML(mode)}</button>`
       ).join("");
+      $("#stat-modes").textContent = String(MODES.length).padStart(2, "0");
     }
 
     function renderFilters() {

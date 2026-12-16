@@ -239,6 +239,18 @@
       font-size: 10px;
       line-height: 1.5;
     }
+    .setup-sql {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: #c3f5dc;
+      background: #0e1219;
+      font: 10px/1.6 "DM Mono", monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
 
     .stats {
       display: grid;
@@ -830,6 +842,24 @@
     </div>
   </dialog>
 
+  <dialog id="announcement-setup-dialog">
+    <div class="dialog-head">
+      <h2 class="dialog-title">Set up announcements</h2>
+      <button class="dialog-close" type="button" data-close="announcement-setup-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="form-grid">
+        <p class="auth-help">Run this one-time setup in your Supabase project. Then refresh this website to enable announcements.</p>
+        <pre class="setup-sql">ALTER TABLE public.bean_tierlist
+  ADD COLUMN IF NOT EXISTS announcement text NOT NULL DEFAULT '';
+
+GRANT SELECT (announcement) ON TABLE public.bean_tierlist TO anon, authenticated;
+GRANT UPDATE (announcement) ON TABLE public.bean_tierlist TO authenticated;</pre>
+        <a class="button button-primary" href="https://supabase.com/dashboard/project/dnrmkansylofffavzegj/sql/new" target="_blank" rel="noopener">Open Supabase SQL Editor</a>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="auth-dialog">
     <div class="dialog-head">
       <h2 class="dialog-title" id="auth-title">Owner sign in</h2>
@@ -895,6 +925,7 @@
     const playerDialog = $("#player-dialog");
     const tiersDialog = $("#tiers-dialog");
     const announcementDialog = $("#announcement-dialog");
+    const announcementSetupDialog = $("#announcement-setup-dialog");
     const authDialog = $("#auth-dialog");
 
     function escapeHTML(value) {
@@ -1048,7 +1079,6 @@
       $("#owner-controls").hidden = !isOwner;
       $("#auth-button").hidden = isOwner;
       $("#signout-button").hidden = !currentUser;
-      $("#edit-announcement-button").disabled = !announcementColumnReady;
       const setupHint = $("#announcement-setup-hint");
       setupHint.hidden = !isOwner || !announcementCheckComplete || announcementColumnReady;
       setupHint.textContent = announcementSetupRequired
@@ -1369,7 +1399,10 @@
     });
     $("#add-player-button").addEventListener("click", () => populatePlayerForm(null));
     $("#edit-announcement-button").addEventListener("click", () => {
-      if (!announcementColumnReady) return;
+      if (!announcementColumnReady) {
+        announcementSetupDialog.showModal();
+        return;
+      }
       $("#announcement-input").value = announcement;
       announcementDialog.showModal();
     });

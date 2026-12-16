@@ -315,7 +315,7 @@
     }
     .table-head, .player-row {
       display: grid;
-      grid-template-columns: 58px minmax(170px, 1.5fr) minmax(115px, .8fr) minmax(130px, .8fr) 92px;
+      grid-template-columns: 58px minmax(210px, 1.8fr) minmax(130px, .9fr) 92px;
       align-items: center;
       gap: 12px;
       padding: 0 24px;
@@ -352,7 +352,20 @@
     .rank-2 { color: #15181b; border-color: #ccd5dc; background: linear-gradient(145deg,#edf2f6,#9daab6); }
     .rank-3 { color: #1b120d; border-color: #d6a17d; background: linear-gradient(145deg,#f3c39c,#b9754b); }
     .player-cell { min-width: 0; }
+    .player-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .points-label {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      border: 1px solid rgba(118,224,184,.16);
+      border-radius: 6px;
+      color: #8fe0bd;
+      background: rgba(82,190,145,.07);
+      font: 9px "DM Mono", monospace;
+      white-space: nowrap;
+    }
     .player-name {
+      min-width: 0;
+      flex: 0 1 auto;
       overflow: hidden;
       color: var(--text);
       font-weight: 800;
@@ -360,7 +373,20 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .player-mode { color: #718094; margin-top: 4px; font: 9px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .player-tier-list { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .player-tier-list .tier-badge { min-height: 22px; padding: 3px 6px; }
+    .player-mode {
+      display: block;
+      overflow: hidden;
+      color: #718094;
+      margin-top: 4px;
+      font: 9px "DM Mono", monospace;
+      letter-spacing: .06em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .player-servers { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
     .server-tag {
       display: inline-flex;
       align-items: center;
@@ -391,7 +417,7 @@
     .tier-4 { color: #d2b5ff; border-color: rgba(178,140,237,.2); background: rgba(178,140,237,.07); }
     .tier-5 { color: #9dc8ff; }
     .tier-unranked { color: #a0a9b5; border-color: rgba(160,169,181,.18); background: rgba(160,169,181,.055); }
-    .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
     .icon-button {
       width: 29px; height: 29px;
       display: grid; place-items: center;
@@ -543,7 +569,7 @@
       .filters { flex-wrap: wrap; }
       .search-wrap { flex-basis: 100%; }
       select.control { flex: 1; min-width: 0; }
-      .table-head, .player-row { grid-template-columns: 39px minmax(115px, 1.3fr) minmax(88px, .9fr) minmax(76px, .7fr) 54px; gap: 7px; padding-left: 14px; padding-right: 14px; }
+      .table-head, .player-row { grid-template-columns: 39px minmax(155px, 1.3fr) minmax(100px, .9fr) 54px; gap: 7px; padding-left: 14px; padding-right: 14px; }
       .board-head { padding-left: 16px; padding-right: 16px; }
       .mode-strip, .filters, .list-meta { padding-left: 16px; padding-right: 16px; }
       .notice { margin-left: 16px; margin-right: 16px; }
@@ -563,7 +589,7 @@
       .board-head { align-items: flex-start; }
       .board-actions { flex-direction: column; align-items: flex-end; }
       .board-title { font-size: 14px; }
-      .table-head, .player-row { grid-template-columns: 32px minmax(100px, 1.2fr) minmax(70px, .8fr) 65px 34px; gap: 5px; padding-left: 10px; padding-right: 10px; }
+      .table-head, .player-row { grid-template-columns: 32px minmax(130px, 1.2fr) minmax(70px, .8fr) 34px; gap: 5px; padding-left: 10px; padding-right: 10px; }
       .table-head { font-size: 8px; letter-spacing: .06em; }
       .server-tag { font-size: 9px; }
       .server-tag::before { width: 5px; height: 5px; }
@@ -640,7 +666,7 @@
         <span id="result-count">0 players</span>
       </div>
       <div class="table-head" aria-hidden="true">
-        <span>Rank</span><span>Player</span><span>Server</span><span>Tier</span><span id="action-heading"></span>
+        <span>Rank</span><span>Player &amp; tiers</span><span>Servers</span><span id="action-heading"></span>
       </div>
       <div id="player-list"></div>
       <div class="empty-state" id="empty-state">
@@ -758,6 +784,14 @@
     const MODES = ["Spear-Mace", "Mace", "Sword", "Axe", "DimSMP", "SMP"];
     const SERVERS = ["Minemen Club", "MCPvP", "FlowPvP"];
     const DEFAULT_TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "Unranked"];
+    const TIER_POINTS = {
+      HT1: 200, LT1: 175,
+      HT2: 150, LT2: 125,
+      HT3: 100, LT3: 75,
+      HT4: 50, LT4: 25,
+      HT5: 0, LT5: 0,
+      Unranked: 0
+    };
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY);
 
     let players = [];
@@ -830,40 +864,73 @@
       return index < 0 ? tiers.length : index;
     }
 
+    function tierPoints(tier) {
+      return TIER_POINTS[tier] ?? 0;
+    }
+
+    function playerPointTotals() {
+      return players.reduce((totals, player) => {
+        const username = player.username.toLowerCase();
+        totals.set(username, (totals.get(username) || 0) + tierPoints(player.tier));
+        return totals;
+      }, new Map());
+    }
+
     function tierClass(tier) {
       const index = tierPosition(tier);
       if (String(tier).toLowerCase() === "unranked") return "tier-unranked";
       return `tier-${Math.min(index + 1, 5)}`;
     }
 
-    function filteredPlayers() {
+    function filteredPlayers(pointsByUsername) {
       const query = $("#search-input").value.trim().toLowerCase();
       const server = $("#server-filter").value;
       const tier = $("#tier-filter").value;
-      return players
+      const entries = players
         .filter((player) => activeMode === "All modes" || player.mode === activeMode)
         .filter((player) => !server || player.server === server)
         .filter((player) => !tier || player.tier === tier)
-        .filter((player) => !query || player.username.toLowerCase().includes(query))
-        .sort((a, b) => tierPosition(a.tier) - tierPosition(b.tier) || a.username.localeCompare(b.username));
+        .filter((player) => !query || player.username.toLowerCase().includes(query));
+      const groupedPlayers = new Map();
+      entries.forEach((entry) => {
+        const username = entry.username.toLowerCase();
+        if (!groupedPlayers.has(username)) {
+          groupedPlayers.set(username, {
+            username: entry.username,
+            entries: [],
+            points: pointsByUsername.get(username) || 0
+          });
+        }
+        groupedPlayers.get(username).entries.push(entry);
+      });
+      return [...groupedPlayers.values()].sort((a, b) =>
+        b.points - a.points || a.username.localeCompare(b.username)
+      );
     }
 
     function renderPlayers() {
-      const visiblePlayers = filteredPlayers();
+      const pointsByUsername = playerPointTotals();
+      const visiblePlayers = filteredPlayers(pointsByUsername);
       $("#player-list").innerHTML = visiblePlayers.map((player, index) => {
         const rank = index + 1;
+        const tierBadges = player.entries.map((entry) =>
+          `<span class="tier-badge ${tierClass(entry.tier)}" title="${escapeHTML(entry.mode)} · ${escapeHTML(entry.server)}">${escapeHTML(entry.tier)}</span>`
+        ).join("");
+        const modes = [...new Set(player.entries.map((entry) => entry.mode))];
+        const servers = [...new Set(player.entries.map((entry) => entry.server))];
+        const serverTags = servers.map((server) =>
+          `<span class="server-tag" data-server="${escapeHTML(server)}">${escapeHTML(server)}</span>`
+        ).join("");
         const rankClass = rank <= 3 ? ` rank-${rank}` : "";
         const actions = isOwner
-          ? `<span class="row-actions">
-              <button class="icon-button" type="button" data-edit="${escapeHTML(player.id)}" aria-label="Edit ${escapeHTML(player.username)}" title="Edit">✎</button>
-              <button class="icon-button delete" type="button" data-delete="${escapeHTML(player.id)}" aria-label="Delete ${escapeHTML(player.username)}" title="Delete">×</button>
-            </span>`
+          ? `<span class="row-actions">${player.entries.map((entry) =>
+              `<button class="icon-button" type="button" data-edit="${escapeHTML(entry.id)}" aria-label="Edit ${escapeHTML(player.username)} · ${escapeHTML(entry.mode)}" title="Edit ${escapeHTML(entry.mode)}">✎</button><button class="icon-button delete" type="button" data-delete="${escapeHTML(entry.id)}" aria-label="Delete ${escapeHTML(player.username)} · ${escapeHTML(entry.mode)}" title="Delete ${escapeHTML(entry.mode)}">×</button>`
+            ).join("")}</span>`
           : "<span></span>";
         return `<div class="player-row">
           <span class="rank-cell"><span class="rank-number${rankClass}">${rank}</span></span>
-          <span class="player-cell"><span class="player-name">${escapeHTML(player.username)}</span><span class="player-mode">${escapeHTML(player.mode)}</span></span>
-          <span class="server-tag" data-server="${escapeHTML(player.server)}">${escapeHTML(player.server)}</span>
-          <span class="tier-badge ${tierClass(player.tier)}">${escapeHTML(player.tier)}</span>
+          <span class="player-cell"><span class="player-name-row"><span class="points-label" aria-label="${player.points} overall points">${player.points} pts</span><span class="player-name">${escapeHTML(player.username)}</span><span class="player-tier-list">${tierBadges}</span></span><span class="player-mode">${escapeHTML(modes.join(" · "))}</span></span>
+          <span class="player-servers">${serverTags}</span>
           ${actions}
         </div>`;
       }).join("");

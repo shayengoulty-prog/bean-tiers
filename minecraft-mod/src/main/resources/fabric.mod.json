@@ -3,7 +3,7 @@
   "id": "bean_tiers",
   "version": "${version}",
   "name": "Bean Tiers",
-  "description": "Shows Bean Tiers player tiers in the Minecraft player list.",
+  "description": "Shows Bean Tiers player tiers in the Minecraft player list and above player name tags.",
   "authors": ["Bean Tiers"],
   "contact": {
     "homepage": "https://shayengoulty-prog.github.io/bean-tiers/"

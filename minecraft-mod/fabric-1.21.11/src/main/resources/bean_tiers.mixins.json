@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "client-bean_tiers.refmap.json",
   "client": [
-    "PlayerTabOverlayMixin"
+    "PlayerTabOverlayMixin",
+    "EntityRendererNameTagMixin"
   ],
   "injectors": {
     "defaultRequire": 1

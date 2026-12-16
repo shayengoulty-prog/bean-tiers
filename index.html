@@ -363,6 +363,15 @@
       font: 9px "DM Mono", monospace;
       white-space: nowrap;
     }
+    .player-skin {
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(255,255,255,.06);
+      image-rendering: pixelated;
+      object-fit: cover;
+    }
     .player-name {
       min-width: 0;
       flex: 0 1 auto;
@@ -930,7 +939,7 @@
           : "<span></span>";
         return `<div class="player-row">
           <span class="rank-cell"><span class="rank-number${rankClass}">${rank}</span></span>
-          <span class="player-cell"><span class="player-name-row"><span class="points-label" aria-label="${player.points} overall points">${player.points} pts</span><span class="player-name">${escapeHTML(player.username)}</span><span class="player-tier-list">${tierBadges}</span></span><span class="player-mode">${escapeHTML(modes.join(" · "))}</span></span>
+          <span class="player-cell"><span class="player-name-row"><span class="points-label" aria-label="${player.points} overall points">${player.points} pts</span><img class="player-skin" src="https://mc-heads.net/avatar/${escapeHTML(encodeURIComponent(player.username))}/32" alt="" loading="lazy" decoding="async"><span class="player-name">${escapeHTML(player.username)}</span><span class="player-tier-list">${tierBadges}</span></span><span class="player-mode">${escapeHTML(modes.join(" · "))}</span></span>
           <span class="player-servers">${serverTags}</span>
           ${actions}
         </div>`;
@@ -1218,6 +1227,12 @@
       $("#tiers-error").textContent = "";
       tiersDialog.showModal();
     });
+    $("#player-list").addEventListener("error", (event) => {
+      const image = event.target;
+      if (image instanceof HTMLImageElement && image.classList.contains("player-skin")) {
+        image.remove();
+      }
+    }, true);
     $("#player-list").addEventListener("click", async (event) => {
       const editButton = event.target.closest("[data-edit]");
       const deleteButton = event.target.closest("[data-delete]");

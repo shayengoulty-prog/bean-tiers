@@ -195,6 +195,50 @@
     }
     .hero-side-value { margin-top: 6px; font-size: 15px; font-weight: 800; }
     .hero-side-value span { color: var(--mint); }
+    .announcement-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      margin: -8px 0 24px;
+      padding: 16px 18px;
+      border: 1px solid rgba(118,224,184,.2);
+      border-radius: 14px;
+      background: rgba(82,190,145,.05);
+    }
+    .announcement-icon {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(118,224,184,.2);
+      border-radius: 9px;
+      color: var(--mint);
+      background: rgba(82,190,145,.08);
+      font-weight: 800;
+    }
+    .announcement-content { min-width: 0; }
+    .announcement-heading {
+      margin: 0;
+      color: var(--mint);
+      font: 10px "DM Mono", monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .announcement-message {
+      margin: 6px 0 0;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .announcement-setup-hint {
+      padding: 0 22px 14px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.5;
+    }
 
     .stats {
       display: grid;
@@ -641,6 +685,14 @@
       </div>
     </section>
 
+    <section class="announcement-card" id="announcement-card" aria-labelledby="announcement-heading" aria-live="polite" hidden>
+      <div class="announcement-icon" aria-hidden="true">!</div>
+      <div class="announcement-content">
+        <h2 class="announcement-heading" id="announcement-heading">Announcement</h2>
+        <p class="announcement-message" id="announcement-message"></p>
+      </div>
+    </section>
+
     <section class="stats" aria-label="Leaderboard statistics">
       <div class="stat"><span class="stat-label">Player entries</span><span class="stat-value" id="stat-entries">—</span></div>
       <div class="stat"><span class="stat-label">Game modes</span><span class="stat-value" id="stat-modes">08</span></div>
@@ -657,10 +709,12 @@
           </div>
         </div>
         <div class="board-actions" id="owner-controls" hidden>
+          <button class="button button-small" id="edit-announcement-button" type="button">Edit announcement</button>
           <button class="button button-small" id="manage-tiers-button" type="button">Manage tiers</button>
           <button class="button button-primary button-small" id="add-player-button" type="button">＋ Add player</button>
         </div>
       </div>
+      <div class="announcement-setup-hint" id="announcement-setup-hint" role="status" hidden></div>
       <nav class="mode-strip" id="mode-tabs" aria-label="Game modes"></nav>
       <div class="filters">
         <label class="search-wrap">
@@ -754,6 +808,28 @@
     </div>
   </dialog>
 
+  <dialog id="announcement-dialog">
+    <div class="dialog-head">
+      <h2 class="dialog-title">Edit announcement</h2>
+      <button class="dialog-close" type="button" data-close="announcement-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <form id="announcement-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="announcement-input">Message for visitors</label>
+            <textarea class="control" id="announcement-input" maxlength="1000" placeholder="Write an update for everyone who visits the site..."></textarea>
+            <span class="field-hint">Up to 1,000 characters. Leave it empty to remove the announcement.</span>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button class="button" type="button" data-close="announcement-dialog">Cancel</button>
+          <button class="button button-primary" type="submit">Save announcement</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <dialog id="auth-dialog">
     <div class="dialog-head">
       <h2 class="dialog-title" id="auth-title">Owner sign in</h2>
@@ -805,6 +881,10 @@
 
     let players = [];
     let tiers = [...DEFAULT_TIERS];
+    let announcement = "";
+    let announcementColumnReady = false;
+    let announcementCheckComplete = false;
+    let announcementSetupRequired = false;
     let activeMode = "All modes";
     let currentUser = null;
     let isOwner = false;
@@ -814,6 +894,7 @@
     const $ = (selector) => document.querySelector(selector);
     const playerDialog = $("#player-dialog");
     const tiersDialog = $("#tiers-dialog");
+    const announcementDialog = $("#announcement-dialog");
     const authDialog = $("#auth-dialog");
 
     function escapeHTML(value) {
@@ -832,6 +913,12 @@
     function clearNotice() {
       $("#notice").classList.remove("show", "error");
       $("#notice").textContent = "";
+    }
+
+    function renderAnnouncement() {
+      const message = announcement.trim();
+      $("#announcement-message").textContent = message;
+      $("#announcement-card").hidden = !message;
     }
 
     function showToast(message, isError) {
@@ -961,6 +1048,12 @@
       $("#owner-controls").hidden = !isOwner;
       $("#auth-button").hidden = isOwner;
       $("#signout-button").hidden = !currentUser;
+      $("#edit-announcement-button").disabled = !announcementColumnReady;
+      const setupHint = $("#announcement-setup-hint");
+      setupHint.hidden = !isOwner || !announcementCheckComplete || announcementColumnReady;
+      setupHint.textContent = announcementSetupRequired
+        ? "Owner announcements need the database setup. Run the migration in supabase/migrations before using this feature."
+        : "";
       if (currentUser && !isOwner) {
         $("#auth-button").hidden = false;
         $("#auth-button").textContent = "Account pending";
@@ -1011,7 +1104,7 @@
     async function loadSharedData() {
       const { data, error } = await db
         .from("bean_tierlist")
-        .select("players, tiers")
+        .select("*")
         .eq("id", 1)
         .single();
       if (error) {
@@ -1019,11 +1112,20 @@
         showNotice(`Could not load the shared leaderboard: ${error.message}`, true);
         return;
       }
+      announcementCheckComplete = true;
+      announcementColumnReady = Object.prototype.hasOwnProperty.call(data, "announcement");
+      announcementSetupRequired = !announcementColumnReady;
+      announcement = announcementColumnReady
+        && typeof data.announcement === "string"
+        ? data.announcement
+        : "";
       players = Array.isArray(data.players) ? data.players : [];
       tiers = Array.isArray(data.tiers) && data.tiers.length ? data.tiers : [...DEFAULT_TIERS];
+      renderAnnouncement();
       renderModeTabs();
       renderFilters();
       renderPlayers();
+      renderAuth();
       $("#live-status").textContent = "Live · Shared";
       clearNotice();
     }
@@ -1057,6 +1159,42 @@
       renderPlayers();
       showToast("Changes saved. The public leaderboard is updated.");
       return true;
+    }
+
+    async function handleAnnouncementSubmit(event) {
+      event.preventDefault();
+      if (!isOwner || !currentUser) {
+        showToast("Only the approved owner can make changes.", true);
+        return;
+      }
+      if (!announcementColumnReady) {
+        showToast("Announcement storage is not set up yet.", true);
+        return;
+      }
+
+      const nextAnnouncement = $("#announcement-input").value.trim();
+      const { data, error } = await db
+        .from("bean_tierlist")
+        .update({
+          announcement: nextAnnouncement,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", 1)
+        .select("id");
+      if (error) {
+        showToast(`Could not save the announcement: ${error.message}`, true);
+        return;
+      }
+      if (!data || data.length !== 1) {
+        showToast("The database did not accept the announcement. Check owner access and try again.", true);
+        return;
+      }
+
+      announcement = nextAnnouncement;
+      announcementSetupRequired = false;
+      renderAnnouncement();
+      announcementDialog.close();
+      showToast(nextAnnouncement ? "Announcement saved for all visitors." : "Announcement removed.");
     }
 
     function populatePlayerForm(player) {
@@ -1188,6 +1326,14 @@
           if (!payload.new || payload.new.id !== 1) return;
           players = Array.isArray(payload.new.players) ? payload.new.players : [];
           tiers = Array.isArray(payload.new.tiers) && payload.new.tiers.length ? payload.new.tiers : [...DEFAULT_TIERS];
+          if (typeof payload.new.announcement === "string") {
+            announcement = payload.new.announcement;
+            announcementColumnReady = true;
+            announcementCheckComplete = true;
+            announcementSetupRequired = false;
+          }
+          renderAnnouncement();
+          renderAuth();
           renderModeTabs();
           renderFilters();
           renderPlayers();
@@ -1209,6 +1355,7 @@
     $("#tier-filter").addEventListener("change", renderPlayers);
     $("#player-form").addEventListener("submit", handlePlayerSubmit);
     $("#tiers-form").addEventListener("submit", handleTierSubmit);
+    $("#announcement-form").addEventListener("submit", handleAnnouncementSubmit);
     $("#auth-form").addEventListener("submit", handleAuthSubmit);
     $("#auth-button").addEventListener("click", openAuthDialog);
     $("#signout-button").addEventListener("click", async () => {
@@ -1221,6 +1368,11 @@
       showToast("Signed out.");
     });
     $("#add-player-button").addEventListener("click", () => populatePlayerForm(null));
+    $("#edit-announcement-button").addEventListener("click", () => {
+      if (!announcementColumnReady) return;
+      $("#announcement-input").value = announcement;
+      announcementDialog.showModal();
+    });
     $("#manage-tiers-button").addEventListener("click", () => {
       $("#tiers-text").value = tiers.join("\n");
       $("#tiers-error").classList.remove("show");

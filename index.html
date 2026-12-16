@@ -233,6 +233,16 @@
       overflow-wrap: anywhere;
       white-space: pre-wrap;
     }
+    .discord-invite-link {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+    .discord-invite-link:hover { text-decoration: underline; }
     .announcement-setup-hint {
       padding: 0 22px 14px;
       color: var(--muted);
@@ -694,6 +704,15 @@
       <div class="hero-side">
         <div class="hero-side-label">The ranking desk</div>
         <div class="hero-side-value">One list. <span>Every mode.</span></div>
+      </div>
+    </section>
+
+    <section class="announcement-card" aria-labelledby="discord-announcement-heading">
+      <div class="announcement-icon" aria-hidden="true">D</div>
+      <div class="announcement-content">
+        <h2 class="announcement-heading" id="discord-announcement-heading">Join our Discord</h2>
+        <p class="announcement-message">Come chat with the Bean Tiers community and get updates.</p>
+        <a class="discord-invite-link" href="https://discord.gg/M7Aggb6Pb" target="_blank" rel="noopener">https://discord.gg/M7Aggb6Pb</a>
       </div>
     </section>
 

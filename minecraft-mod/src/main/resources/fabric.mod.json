@@ -3,7 +3,7 @@
   "id": "bean_tiers",
   "version": "${version}",
   "name": "Bean Tiers",
-  "description": "Shows Bean Tiers player tiers and a Spear-Mace icon in the Minecraft player list, plus tiers above player name tags.",
+  "description": "Shows Bean Tiers player tiers with game-mode icons in the Minecraft player list, plus tiers above player name tags.",
   "authors": ["Bean Tiers"],
   "contact": {
     "homepage": "https://shayengoulty-prog.github.io/bean-tiers/"

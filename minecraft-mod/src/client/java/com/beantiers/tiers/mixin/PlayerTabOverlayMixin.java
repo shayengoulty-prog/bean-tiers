@@ -15,13 +15,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Mixin(PlayerTabOverlay.class)
 public abstract class PlayerTabOverlayMixin {
     @Unique
-    private static final Identifier SPEAR_ICON_FONT =
-            Identifier.fromNamespaceAndPath("bean_tiers", "spear");
+    private static final Identifier MODE_ICON_FONT =
+            Identifier.fromNamespaceAndPath("bean_tiers", "mode_icons");
+    @Unique
+    private static final List<String> TIER_ORDER = List.of(
+            "ht1", "lt1", "ht2", "lt2", "ht3", "lt3",
+            "ht4", "lt4", "ht5", "lt5", "unranked"
+    );
 
     @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true)
     private void beanTiers$appendTierLabels(
@@ -34,27 +42,64 @@ public abstract class PlayerTabOverlayMixin {
             return;
         }
 
+        Map<String, String> modes = new LinkedHashMap<>();
+        String bestTier = assignments.get(0).tier();
+        int bestTierPriority = beanTiers$tierPriority(bestTier);
+        for (TierAssignment assignment : assignments) {
+            modes.putIfAbsent(
+                    assignment.mode().toLowerCase(Locale.ROOT),
+                    assignment.mode()
+            );
+            int tierPriority = beanTiers$tierPriority(assignment.tier());
+            if (tierPriority < bestTierPriority) {
+                bestTier = assignment.tier();
+                bestTierPriority = tierPriority;
+            }
+        }
+
         Component originalName = callback.getReturnValue();
         MutableComponent decoratedName = originalName.copy()
                 .append(Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY));
-        for (int index = 0; index < assignments.size(); index++) {
-            if (index > 0) {
+        int index = 0;
+        for (String mode : modes.values()) {
+            if (index++ > 0) {
                 decoratedName.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY));
             }
-            TierAssignment assignment = assignments.get(index);
-            if (assignment.mode().equalsIgnoreCase("Spear-Mace")) {
-                decoratedName.append(Component.literal("\uE000").withStyle(style ->
-                        style.withFont(new FontDescription.Resource(SPEAR_ICON_FONT))
-                                .withColor(ChatFormatting.AQUA)
-                ));
-            } else {
-                decoratedName.append(Component.literal(assignment.mode()).withStyle(ChatFormatting.GRAY));
-            }
-            decoratedName
-                    .append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
-                    .append(Component.literal(assignment.tier()).withStyle(ChatFormatting.AQUA));
+            decoratedName.append(beanTiers$modeIcon(mode));
         }
+        decoratedName
+                .append(Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.literal(bestTier).withStyle(ChatFormatting.AQUA));
         decoratedName.append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY));
         callback.setReturnValue(decoratedName);
+    }
+
+    @Unique
+    private static int beanTiers$tierPriority(String tier) {
+        int priority = TIER_ORDER.indexOf(tier.toLowerCase(Locale.ROOT));
+        return priority < 0 ? Integer.MAX_VALUE : priority;
+    }
+
+    @Unique
+    private static Component beanTiers$modeIcon(String mode) {
+        return switch (mode.toLowerCase(Locale.ROOT)) {
+            case "spear-mace" -> beanTiers$icon('\uE000', ChatFormatting.AQUA);
+            case "mace" -> beanTiers$icon('\uE001', ChatFormatting.GOLD);
+            case "sword" -> beanTiers$icon('\uE002', ChatFormatting.WHITE);
+            case "axe" -> beanTiers$icon('\uE003', ChatFormatting.RED);
+            case "dimsmp" -> beanTiers$icon('\uE004', ChatFormatting.DARK_PURPLE);
+            case "smp" -> beanTiers$icon('\uE005', ChatFormatting.GREEN);
+            case "cartpvp" -> beanTiers$icon('\uE006', ChatFormatting.YELLOW);
+            case "crystal/vanilla" -> beanTiers$icon('\uE007', ChatFormatting.LIGHT_PURPLE);
+            default -> Component.literal(mode).withStyle(ChatFormatting.GRAY);
+        };
+    }
+
+    @Unique
+    private static Component beanTiers$icon(char glyph, ChatFormatting color) {
+        return Component.literal(String.valueOf(glyph)).withStyle(style ->
+                style.withFont(new FontDescription.Resource(MODE_ICON_FONT))
+                        .withColor(color)
+        );
     }
 }

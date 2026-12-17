@@ -1,6 +1,6 @@
 # Bean Tiers Fabric mod
 
-This client-side mod adds each matched online player's Bean Tiers website mode and tier labels to the Minecraft Tab list and tier labels above their in-game name tag. It supports Minecraft 1.21.11 and 26.3.
+This client-side mod adds each matched online player's Bean Tiers website mode and tier labels to the Minecraft Tab list and tier labels above their in-game name tag. Spear-Mace uses a small spear icon instead of its mode name in the Tab list. It supports Minecraft 1.21.11 and 26.3.
 
 ## Install
 
